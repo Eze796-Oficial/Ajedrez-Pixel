@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <rect width="24" height="24" fill="#14131A" />
+  <rect x="1" y="1" width="22" height="22" fill="#242031" />
+  <path d="M1 1h22v1H1zM1 22h22v1H1zM1 2h1v20H1zM22 2h1v20h-1z" fill="#E5A93B" />
+  <path d="M2 2h20v1H2z" fill="#FFF2B8" opacity="0.25" />
+  <!-- Pixel Crown Emblem centered inside 24x24 -->
+  <g transform="translate(4, 4)">
+    <rect x="7" y="1" width="2" height="1" fill="#0C0B10" />
+    <rect x="6" y="2" width="1" height="3" fill="#0C0B10" />
+    <rect x="9" y="2" width="1" height="3" fill="#0C0B10" />
+    <rect x="7" y="2" width="2" height="2" fill="#D94854" />
+    <rect x="2" y="3" width="2" height="1" fill="#0C0B10" />
+    <rect x="12" y="3" width="2" height="1" fill="#0C0B10" />
+    <rect x="1" y="4" width="1" height="2" fill="#0C0B10" />
+    <rect x="2" y="4" width="2" height="1" fill="#D94854" />
+    <rect x="4" y="4" width="1" height="2" fill="#0C0B10" />
+    <rect x="7" y="4" width="1" height="1" fill="#FFF2B8" />
+    <rect x="8" y="4" width="1" height="1" fill="#D94854" />
+    <rect x="11" y="4" width="1" height="2" fill="#0C0B10" />
+    <rect x="12" y="4" width="2" height="1" fill="#D94854" />
+    <rect x="14" y="4" width="1" height="2" fill="#0C0B10" />
+    <rect x="2" y="5" width="1" height="1" fill="#FFF2B8" />
+    <rect x="3" y="5" width="3" height="1" fill="#0C0B10" />
+    <rect x="6" y="5" width="1" height="1" fill="#FFF2B8" />
+    <rect x="7" y="5" width="1" height="1" fill="#0C0B10" />
+    <rect x="8" y="5" width="1" height="1" fill="#FFF2B8" />
+    <rect x="9" y="5" width="3" height="1" fill="#0C0B10" />
+    <rect x="12" y="5" width="1" height="1" fill="#FFF2B8" />
+    <rect x="13" y="5" width="1" height="1" fill="#0C0B10" />
+    <rect x="1" y="6" width="1" height="2" fill="#0C0B10" />
+    <rect x="2" y="6" width="1" height="2" fill="#FFF2B8" />
+    <rect x="3" y="6" width="4" height="1" fill="#E5A93B" />
+    <rect x="7" y="6" width="1" height="1" fill="#D94854" />
+    <rect x="8" y="6" width="4" height="1" fill="#E5A93B" />
+    <rect x="12" y="6" width="1" height="1" fill="#A86E1A" />
+    <rect x="13" y="6" width="1" height="2" fill="#0C0B10" />
+    <rect x="3" y="7" width="2" height="1" fill="#E5A93B" />
+    <rect x="5" y="7" width="6" height="1" fill="#D94854" />
+    <rect x="11" y="7" width="1" height="1" fill="#E5A93B" />
+    <rect x="12" y="7" width="1" height="1" fill="#A86E1A" />
+    <rect x="2" y="8" width="1" height="3" fill="#0C0B10" />
+    <rect x="3" y="8" width="1" height="1" fill="#FFF2B8" />
+    <rect x="4" y="8" width="7" height="1" fill="#E5A93B" />
+    <rect x="11" y="8" width="1" height="1" fill="#A86E1A" />
+    <rect x="12" y="8" width="1" height="3" fill="#0C0B10" />
+    <rect x="3" y="9" width="9" height="1" fill="#A86E1A" />
+    <rect x="3" y="10" width="9" height="1" fill="#D94854" />
+    <rect x="2" y="11" width="11" height="1" fill="#0C0B10" />
+  </g>
+</svg>
