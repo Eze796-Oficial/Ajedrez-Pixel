@@ -3,12 +3,15 @@ import {
   ArrowRight,
   Bot,
   Globe,
+  GraduationCap,
+  HelpCircle,
   KeyRound,
   Lock,
   Pencil,
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Swords,
   Trophy,
   User,
@@ -16,6 +19,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import type { ChaosVariant } from '../shared/customChess';
 import type {
   AiDifficulty,
   ColorPreference,
@@ -24,8 +28,12 @@ import type {
   QuickMatchMode,
   TimeControlMinutes,
 } from '../shared/types';
-import { PixelCrownEmblem, PixelPiece } from './PixelPieces';
+import { pixelSfx } from '../audio/pixelSfx';
+import { MittensChallengeModal } from './MittensChallengeModal';
+import { PixelCrownEmblem, PixelMittensPeek, PixelPiece } from './PixelPieces';
 import { PWAInstallButton } from './PWAInstallButton';
+import { SecretChaosModal } from './SecretChaosModal';
+import { SecretSealModal } from './SecretSealModal';
 
 interface TitleScreenProps {
   initialRoomCode?: string;
@@ -36,11 +44,20 @@ interface TitleScreenProps {
   muted: boolean;
   unlockedCount: number;
   totalAchievements: number;
+  secretModeUnlocked: boolean;
+  mittensUnlocked: boolean;
   publicRooms: PublicRoomSummary[];
   onToggleMute: () => void;
   onOpenAchievements: () => void;
   onCrownSecretClick: () => void;
   onTitleSecretClick: () => void;
+  onSealSolved: () => void;
+  onMittensFound: () => void;
+  onChallengeMittens: (
+    playerName: string,
+    preferredColor: ColorPreference,
+    timeControlMinutes: TimeControlMinutes,
+  ) => void;
   onCreateRoom: (
     playerName: string,
     mode: GameMode,
@@ -54,6 +71,15 @@ interface TitleScreenProps {
     mode: QuickMatchMode,
     preferredColor: ColorPreference,
     timeControlMinutes: TimeControlMinutes,
+  ) => void;
+  onLaunchChaosMode: (
+    playerName: string,
+    variant: ChaosVariant,
+    playMode: 'solo' | 'online',
+    aiDifficulty: AiDifficulty,
+    preferredColor: ColorPreference,
+    timeControlMinutes: TimeControlMinutes,
+    isPublic: boolean,
   ) => void;
   onRefreshPublicRooms: () => void;
   onJoinRoom: (roomCode: string, playerName: string) => void;
@@ -90,6 +116,9 @@ function getPublicRoomModeLabel(item: PublicRoomSummary): string {
     return `Coop vs IA (${diff})`;
   }
   if (item.mode === 'editor') {
+    if (item.isChaosMode) {
+      return 'Caos Pixel (Secreto)';
+    }
     return item.customSizeLabel
       ? `Editor ${item.customSizeLabel}`
       : 'Tablero Editor';
@@ -106,18 +135,24 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   muted,
   unlockedCount,
   totalAchievements,
+  secretModeUnlocked,
+  mittensUnlocked,
   publicRooms,
   onToggleMute,
   onOpenAchievements,
   onCrownSecretClick,
   onTitleSecretClick,
+  onSealSolved,
+  onMittensFound,
+  onChallengeMittens,
   onCreateRoom,
   onQuickMatch,
+  onLaunchChaosMode,
   onRefreshPublicRooms,
   onJoinRoom,
   onOpenEditor,
 }) => {
-  const [actionTab, setActionTab] = useState<'create' | 'public' | 'join'>(
+  const [actionTab, setActionTab] = useState<'create' | 'join' | 'public'>(
     initialRoomCode ? 'join' : 'create',
   );
   const [playerName, setPlayerName] = useState(initialName);
@@ -128,9 +163,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [timeControl, setTimeControl] = useState<TimeControlMinutes>(10);
   const [isPublicRoom, setIsPublicRoom] = useState(true);
   const [quickMode, setQuickMode] = useState<QuickMatchMode>('versus');
+  const [chaosMenuOpen, setChaosMenuOpen] = useState(false);
+  const [sealModalOpen, setSealModalOpen] = useState(false);
+  const [mittensModalOpen, setMittensModalOpen] = useState(false);
   const [bgError, setBgError] = useState(false);
   const [crownTaps, setCrownTaps] = useState(0);
   const [titleTaps, setTitleTaps] = useState(0);
+  const [hardTaps, setHardTaps] = useState(0);
+  const [catPeekTaps, setCatPeekTaps] = useState(0);
+  const [catWhisper, setCatWhisper] = useState<string | null>(null);
+
+  const openMittensChallenge = () => {
+    pixelSfx.playMeow();
+    onMittensFound();
+    setCatWhisper(null);
+    setMittensModalOpen(true);
+  };
 
   useEffect(() => {
     if (initialRoomCode) {
@@ -138,6 +186,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       setRoomCode(initialRoomCode.toUpperCase());
     }
   }, [initialRoomCode]);
+
+  useEffect(() => {
+    if (!secretModeUnlocked) {
+      setChaosMenuOpen(false);
+    }
+  }, [secretModeUnlocked]);
 
   useEffect(() => {
     if (actionTab === 'public' && isConnected) {
@@ -199,14 +253,48 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         className="absolute inset-0 bg-gradient-to-t from-[#111017]/90 via-transparent to-[#111017]/60"
       />
 
-      {/* Top-right install, achievements & audio controls */}
+      {/* Top-right secret square, install, achievements & audio controls */}
       <div className="relative z-10 flex flex-wrap items-center justify-end gap-2 px-6 pt-4">
         <PWAInstallButton />
 
         <button
           type="button"
+          onClick={() => {
+            if (secretModeUnlocked) {
+              setChaosMenuOpen((prev) => !prev);
+            } else {
+              setSealModalOpen(true);
+            }
+          }}
+          title={
+            secretModeUnlocked
+              ? 'Modo Secreto: Ajedrez Caos Pixel'
+              : 'Sello Secreto (clic para descifrar)'
+          }
+          aria-label={
+            secretModeUnlocked
+              ? 'Abrir Modo Secreto Ajedrez Caos Pixel'
+              : 'Abrir Sello Secreto'
+          }
+          className={`pixel-btn w-10 h-10 flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+            secretModeUnlocked
+              ? chaosMenuOpen
+                ? 'bg-[#9B5DE5] border-[#FFF3D1] text-[#FFF8FF]'
+                : 'bg-[#2B1F3E]/95 border-[#9B5DE5] text-[#D6B4FF] hover:bg-[#3A2954]'
+              : 'bg-[#232030]/90 text-[#9C95AD] hover:text-[#E5A93B]'
+          }`}
+        >
+          {secretModeUnlocked ? (
+            <Sparkles className="w-4 h-4" />
+          ) : (
+            <HelpCircle className="w-4 h-4" />
+          )}
+        </button>
+
+        <button
+          type="button"
           onClick={onOpenAchievements}
-          className="pixel-btn bg-[#232030]/90 text-[#FFF3D1] px-3 py-2 flex items-center gap-2 text-xs font-medium"
+          className="pixel-btn h-10 bg-[#232030]/90 text-[#FFF3D1] px-3 flex items-center gap-2 text-xs font-medium"
         >
           <Trophy className="w-4 h-4 text-[#E5A93B]" />
           <span className="whitespace-nowrap">
@@ -218,7 +306,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           type="button"
           onClick={onToggleMute}
           aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
-          className="pixel-btn bg-[#232030]/90 text-[#E6DFD3] px-3 py-2 flex items-center gap-2 text-xs font-medium"
+          className="pixel-btn h-10 bg-[#232030]/90 text-[#E6DFD3] px-3 flex items-center gap-2 text-xs font-medium"
         >
           {muted ? (
             <VolumeX className="w-4 h-4 text-[#A39CB3]" />
@@ -271,12 +359,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
           {/* Interactive Lobby Surface */}
           <form onSubmit={handleSubmit} className="pixel-panel p-5 space-y-4">
-            {/* Segmented Create / Public / Join Switcher */}
+            {/* Segmented Create / Code / Public Switcher */}
             <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#14131B] border border-[#2C283C]">
               <button
                 type="button"
                 onClick={() => setActionTab('create')}
-                className={`py-2 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`py-2 px-1.5 text-xs font-semibold flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   actionTab === 'create'
                     ? 'bg-[#E5A93B] text-[#14131A]'
                     : 'text-[#B5AEC4] hover:text-[#F2ECE1]'
@@ -287,8 +375,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </button>
               <button
                 type="button"
+                onClick={() => setActionTab('join')}
+                className={`py-2 px-1.5 text-xs font-semibold flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                  actionTab === 'join'
+                    ? 'bg-[#E5A93B] text-[#14131A]'
+                    : 'text-[#B5AEC4] hover:text-[#F2ECE1]'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                <span>Código</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setActionTab('public')}
-                className={`py-2 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`py-2 px-1.5 text-xs font-semibold flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   actionTab === 'public'
                     ? 'bg-[#E5A93B] text-[#14131A]'
                     : 'text-[#B5AEC4] hover:text-[#F2ECE1]'
@@ -298,18 +398,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <span>
                   Público{publicRooms.length > 0 ? ` (${publicRooms.length})` : ''}
                 </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActionTab('join')}
-                className={`py-2 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
-                  actionTab === 'join'
-                    ? 'bg-[#E5A93B] text-[#14131A]'
-                    : 'text-[#B5AEC4] hover:text-[#F2ECE1]'
-                }`}
-              >
-                <KeyRound className="w-3.5 h-3.5 shrink-0" />
-                <span>Código</span>
               </button>
             </div>
 
@@ -412,6 +500,33 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       </p>
                     </button>
                   </div>
+
+                  {/* Training Mode with Coach Pixel */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGameMode('training');
+                      setTimeControl(0);
+                    }}
+                    className={`mt-2 w-full p-2.5 border-2 text-left transition-colors ${
+                      gameMode === 'training'
+                        ? 'bg-[#1B2A32] border-[#54F0FF] text-[#E6FCFF]'
+                        : 'bg-[#16141E] border-[#2E2A3F] text-[#B0A8C0] hover:border-[#3D5B66]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold">
+                        <GraduationCap className="w-4 h-4 text-[#54F0FF] shrink-0" />
+                        <span>Modo Entrenamiento · Coach Pixel</span>
+                      </div>
+                      <span className="text-[10px] font-mono-tabular px-1.5 py-0.5 bg-[#111B21] border border-[#2F5B66] text-[#7BE8F5]">
+                        IA Interactiva
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#9EB5BE] mt-1 leading-tight">
+                      Retrocede jugadas, pide pistas y corrige tus errores en tiempo real con el entrenador IA.
+                    </p>
+                  </button>
                 </div>
 
                 {gameMode === 'editor' ? (
@@ -420,8 +535,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   </div>
                 ) : (
                   <>
-                    {/* AI Difficulty (shown in Coop & Solo modes) */}
-                    {(gameMode === 'coop' || gameMode === 'solo') && (
+                    {/* AI Difficulty (shown in Coop, Solo & Training modes) */}
+                    {(gameMode === 'coop' || gameMode === 'solo' || gameMode === 'training') && (
                       <div>
                         <span className="flex items-center gap-1.5 text-xs font-semibold text-[#D6CFC2] mb-1.5">
                           <Bot className="w-3.5 h-3.5 text-[#E5A93B]" />
@@ -432,7 +547,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             <button
                               key={diff.value}
                               type="button"
-                              onClick={() => setAiDifficulty(diff.value)}
+                              onClick={() => {
+                                setAiDifficulty(diff.value);
+                                if (diff.value === 'hard') {
+                                  const next = hardTaps + 1;
+                                  if (next >= 5) {
+                                    setHardTaps(0);
+                                    openMittensChallenge();
+                                  } else {
+                                    setHardTaps(next);
+                                  }
+                                } else {
+                                  setHardTaps(0);
+                                }
+                              }}
                               className={`py-1.5 px-2.5 border-2 text-xs font-medium transition-colors whitespace-nowrap ${
                                 aiDifficulty === diff.value
                                   ? 'bg-[#2C283E] border-[#E5A93B] text-[#FFF3D1]'
@@ -691,7 +819,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   : !isConnected || isConnecting) ||
                 (actionTab === 'join' && roomCode.trim().length < 4)
               }
-              className="pixel-btn w-full bg-[#E5A93B] text-[#14131A] py-3 px-4 font-pixel text-sm flex items-center justify-center gap-2"
+              className="pixel-btn w-full py-3 px-4 font-pixel text-sm bg-[#E5A93B] text-[#14131A] flex items-center justify-center gap-2"
             >
               {actionTab === 'public' && isConnected && !isConnecting && (
                 <Search className="w-4 h-4 shrink-0" />
@@ -704,11 +832,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     : isConnecting
                       ? 'Entrando...'
                       : actionTab === 'create'
-                        ? gameMode === 'solo'
-                          ? 'Jugar contra la IA'
-                          : gameMode === 'coop'
-                            ? 'Crear Sala Cooperativa'
-                            : 'Crear Sala y Jugar'
+                        ? gameMode === 'training'
+                          ? 'Iniciar Entrenamiento'
+                          : gameMode === 'solo'
+                            ? 'Jugar contra la IA'
+                            : gameMode === 'coop'
+                              ? 'Crear Sala Cooperativa'
+                              : 'Crear Sala y Jugar'
                         : actionTab === 'public'
                           ? 'Buscar Rival Online'
                           : 'Entrar a la Sala'}
@@ -719,16 +849,113 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
       </main>
 
-      {/* Single flat control hint line */}
-      <footer className="relative z-10 px-6 pb-4 pt-2">
+      <footer className="relative z-10 px-6 pb-4 pt-2 flex items-center justify-between gap-4">
         <p className="text-xs text-[#9C95AD] flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>Clic o arrastra para mover</span>
           <span aria-hidden="true">·</span>
           <span>Salas públicas o con código</span>
           <span aria-hidden="true">·</span>
-          <span>Chat en tiempo real</span>
+          <span title="¡Santo infierno!">Google En Passant</span>
         </p>
+
+        {/* Hidden Mittens corner Easter Egg */}
+        <div className="flex items-center gap-2 shrink-0">
+          {catWhisper && (
+            <span className="text-[11px] italic text-[#E6A3AD] animate-pixel-pop">
+              {catWhisper}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (mittensUnlocked) {
+                openMittensChallenge();
+                return;
+              }
+              const next = catPeekTaps + 1;
+              if (next === 1) {
+                setCatPeekTaps(1);
+                setCatWhisper('miau...');
+              } else if (next === 2) {
+                setCatPeekTaps(2);
+                setCatWhisper('¿quieres jugar conmigo...?');
+              } else {
+                setCatPeekTaps(0);
+                openMittensChallenge();
+              }
+            }}
+            title={mittensUnlocked ? 'Mittens (Modo Extremo)' : '...'}
+            aria-label={
+              mittensUnlocked
+                ? 'Desafiar a Mittens en Modo Extremo'
+                : 'Ojos misteriosos en la esquina'
+            }
+            className={`p-1 transition-all cursor-pointer ${
+              mittensUnlocked
+                ? 'opacity-90 hover:opacity-100 hover:scale-110'
+                : 'opacity-40 hover:opacity-95'
+            }`}
+          >
+            <PixelMittensPeek
+              awakened={mittensUnlocked || catPeekTaps > 0}
+              className="w-7 h-4"
+            />
+          </button>
+        </div>
       </footer>
+
+      <SecretSealModal
+        isOpen={sealModalOpen}
+        onClose={() => setSealModalOpen(false)}
+        onSolved={() => {
+          onSealSolved();
+          setChaosMenuOpen(true);
+        }}
+      />
+
+      <SecretChaosModal
+        isOpen={secretModeUnlocked && chaosMenuOpen}
+        onClose={() => setChaosMenuOpen(false)}
+        playerName={playerName}
+        onPlayerNameChange={setPlayerName}
+        isConnected={isConnected}
+        isConnecting={isConnecting}
+        errorMessage={errorMessage}
+        onLaunchChaosMode={(
+          safeName,
+          variant,
+          playMode,
+          difficulty,
+          color,
+          minutes,
+          isPublic,
+        ) => {
+          setChaosMenuOpen(false);
+          onLaunchChaosMode(
+            safeName,
+            variant,
+            playMode,
+            difficulty,
+            color,
+            minutes,
+            isPublic,
+          );
+        }}
+      />
+
+      <MittensChallengeModal
+        isOpen={mittensModalOpen}
+        onClose={() => setMittensModalOpen(false)}
+        playerName={playerName}
+        onPlayerNameChange={setPlayerName}
+        isConnected={isConnected}
+        isConnecting={isConnecting}
+        errorMessage={errorMessage}
+        onChallengeMittens={(safeName, color, minutes) => {
+          setMittensModalOpen(false);
+          onChallengeMittens(safeName, color, minutes);
+        }}
+      />
     </div>
   );
 };

@@ -1,7 +1,7 @@
 import type { CustomBoardConfig } from '../shared/customChess';
 import type { GameMode, MoveRecord, PieceColor, RoomStatePayload } from '../shared/types';
 
-export type AchievementIconKind = 'p' | 'n' | 'b' | 'r' | 'q' | 'k' | 'crown';
+export type AchievementIconKind = 'p' | 'n' | 'b' | 'r' | 'q' | 'k' | 'crown' | 'mittens';
 export type AchievementCategory = 'official' | 'editor' | 'secret';
 
 export interface AchievementDef {
@@ -179,22 +179,62 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     icon: 'n',
     iconColor: 'w',
   },
+  {
+    id: 'editor_beat_portals',
+    title: 'Viajero Dimensional',
+    description: 'Pásate el mapa «Portales» en el Modo Editor (ganando vs IA u online).',
+    category: 'editor',
+    icon: 'b',
+    iconColor: 'b',
+  },
+  {
+    id: 'editor_beat_fragile',
+    title: 'Pies Ligeros',
+    description: 'Pásate el mapa «Hielo Frágil» en el Modo Editor (ganando vs IA u online).',
+    category: 'editor',
+    icon: 'n',
+    iconColor: 'w',
+  },
+  {
+    id: 'editor_beat_goal_race',
+    title: 'Carrera a la Meta',
+    description: 'Pásate el mapa «Carrera Real» en el Modo Editor (ganando vs IA u online).',
+    category: 'editor',
+    icon: 'crown',
+    iconColor: 'w',
+  },
+  {
+    id: 'editor_beat_vampires',
+    title: 'Señor de la Noche',
+    description: 'Pásate el mapa «Vampiros» en el Modo Editor (ganando vs IA u online).',
+    category: 'editor',
+    icon: 'q',
+    iconColor: 'b',
+  },
+  {
+    id: 'editor_goal_win',
+    title: 'Conquista de la Meta',
+    description: 'Gana una partida en el Editor llevando a tu Rey hasta una casilla Meta Real.',
+    category: 'editor',
+    icon: 'k',
+    iconColor: 'w',
+  },
 
   // Secret Easter Eggs
   {
     id: 'en_passant',
-    title: '¡Al Paso!',
-    description: 'Captura un peón rival con la jugada especial al paso.',
+    title: '¡Al Paso! (Santo Infierno)',
+    description: 'Google En Passant: capturaste un peón rival con la jugada especial al paso.',
     category: 'secret',
     secret: true,
-    secretHint: 'Una captura especial que solo ocurre entre peones...',
+    secretHint: 'Una captura especial que solo ocurre entre peones... (Google En Passant)',
     icon: 'p',
     iconColor: 'b',
   },
   {
     id: 'knight_promo',
     title: 'Corazón de Caballo',
-    description: 'Corona un peón eligiendo un Caballo en lugar de una Reina.',
+    description: '«¡Es peligroso ir solo, toma esto!»: coronaste un peón eligiendo un Caballo.',
     category: 'secret',
     secret: true,
     secretHint: 'A veces la pieza menos obvia al coronar es la más elegante...',
@@ -280,6 +320,106 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     secretHint: '¿Quién dijo que un reino solo puede tener una Reina en el tablero?',
     icon: 'q',
     iconColor: 'w',
+  },
+  {
+    id: 'editor_portal_jump',
+    title: '¡Pensando con Portales!',
+    description: 'Teletransporta una de tus piezas usando un bloque Portal en el Modo Editor.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Un bloque morado brillante en el Editor puede enviarte al otro lado del tablero...',
+    icon: 'r',
+    iconColor: 'w',
+  },
+  {
+    id: 'secret_mode_unlocked',
+    title: 'Portón Secreto',
+    description: 'Desbloqueaste el modo secreto Ajedrez Caos Pixel gracias a un Easter Egg.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Descubre alguno de los secretos ocultos del menú principal...',
+    icon: 'crown',
+    iconColor: 'w',
+  },
+  {
+    id: 'secret_chaos_win',
+    title: 'Señor del Caos',
+    description: 'Gana una partida en el modo secreto Ajedrez Caos Pixel.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Alcanza la victoria en el modo secreto oculto...',
+    icon: 'q',
+    iconColor: 'b',
+  },
+  {
+    id: 'secret_seal_master',
+    title: 'Maestro del Sello',
+    description: 'Resolviste el acertijo de Portal en 1 jugada del botón secreto superior.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Un misterioso cuadrado junto a los Logros guarda un mate en 1...',
+    icon: 'r',
+    iconColor: 'b',
+  },
+  {
+    id: 'mittens_found',
+    title: '¿Miau?',
+    description: 'Despertaste a Mittens, la rival secreta del Modo Extremo.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Unos ojitos observan desde las sombras o más allá de «Difícil»...',
+    icon: 'mittens',
+    iconColor: 'b',
+  },
+  {
+    id: 'mittens_draw',
+    title: 'Sobreviviente de Garras',
+    description: 'Lograste arrancarle unas tablas a Mittens en Modo Extremo.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Sobrevive al tablero de la gatita imposible sin caer vencido...',
+    icon: 'mittens',
+    iconColor: 'w',
+  },
+  {
+    id: 'mittens_win',
+    title: 'Domador de Mittens',
+    description: 'Derrotaste a Mittens en Modo Extremo. ¡Leyenda absoluta del tablero!',
+    category: 'secret',
+    secret: true,
+    secretHint: '¿De verdad es posible vencer a Mittens en su modo extremo?',
+    icon: 'mittens',
+    iconColor: 'w',
+  },
+  {
+    id: 'training_coach_fix',
+    title: '¡El Pastel No Era Mentira!',
+    description: 'Rebobinaste un error con Coach Pixel para jugar la corrección en Entrenamiento.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Usa «Corregir error» en el Modo Entrenamiento tras un desliz...',
+    icon: 'b',
+    iconColor: 'w',
+  },
+  {
+    id: 'training_win',
+    title: 'Graduado del Dojo',
+    description: 'Venciste a Coach Pixel en una sesión completa del Modo Entrenamiento.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Completa el Modo Entrenamiento venciendo a tu propio maestro IA...',
+    icon: 'crown',
+    iconColor: 'w',
+  },
+  {
+    id: 'botez_gambit',
+    title: 'Gambito Botez',
+    description: 'Perdiste o dejaste colgada a tu Reina... un clásico meme inmortal del ajedrez.',
+    category: 'secret',
+    secret: true,
+    secretHint: 'Sacrificio «involuntario» de la pieza más poderosa del tablero...',
+    icon: 'q',
+    iconColor: 'b',
   },
 ];
 
@@ -372,10 +512,92 @@ export function resetAchievements(): UnlockedAchievementsMap {
   return {};
 }
 
+export type CustomPresetId =
+  | 'cross'
+  | 'bridge'
+  | 'portals'
+  | 'fragile'
+  | 'goal_race'
+  | 'vampires';
+
 export function detectCustomPreset(
   cfg: CustomBoardConfig,
-): 'cross' | 'bridge' | null {
-  if (cfg.rows !== 8 || cfg.cols !== 8 || !cfg.tiles) return null;
+): CustomPresetId | null {
+  if (!cfg.tiles) return null;
+
+  // Check Goal Race ("Carrera Real"): 9x7 with goal at [4][3], walls at [4][2]&[4][4], boost at [4][1]&[4][5]
+  if (
+    cfg.rows === 9 &&
+    cfg.cols === 7 &&
+    cfg.tiles[4]?.[3] === 'goal' &&
+    cfg.tiles[4]?.[2] === 'wall' &&
+    cfg.tiles[4]?.[4] === 'wall' &&
+    cfg.tiles[4]?.[1] === 'boost' &&
+    cfg.tiles[4]?.[5] === 'boost' &&
+    cfg.tiles[4]?.[0] === 'void' &&
+    cfg.tiles[4]?.[6] === 'void'
+  ) {
+    return 'goal_race';
+  }
+
+  if (cfg.rows !== 8 || cfg.cols !== 8) return null;
+
+  // Check Portals ("Portales"): central walls [3..4][1..6], flank boosts, 4 portals
+  let matchesPortals =
+    cfg.tiles[2]?.[2] === 'portal' &&
+    cfg.tiles[2]?.[5] === 'portal' &&
+    cfg.tiles[5]?.[2] === 'portal' &&
+    cfg.tiles[5]?.[5] === 'portal' &&
+    cfg.tiles[3]?.[0] === 'boost' &&
+    cfg.tiles[3]?.[7] === 'boost' &&
+    cfg.tiles[4]?.[0] === 'boost' &&
+    cfg.tiles[4]?.[7] === 'boost';
+  for (let c = 1; c <= 6 && matchesPortals; c++) {
+    if (cfg.tiles[3]?.[c] !== 'wall' || cfg.tiles[4]?.[c] !== 'wall') {
+      matchesPortals = false;
+    }
+  }
+  if (matchesPortals) {
+    return 'portals';
+  }
+
+  // Check Vampires ("Vampiros"): vampireCapture + wrapHorizontal + portals [3][0],[4][7] + walls [2][3..4],[5][3..4]
+  if (
+    cfg.rules?.vampireCapture &&
+    cfg.rules?.wrapHorizontal &&
+    cfg.tiles[3]?.[0] === 'portal' &&
+    cfg.tiles[4]?.[7] === 'portal' &&
+    cfg.tiles[2]?.[3] === 'wall' &&
+    cfg.tiles[2]?.[4] === 'wall' &&
+    cfg.tiles[5]?.[3] === 'wall' &&
+    cfg.tiles[5]?.[4] === 'wall'
+  ) {
+    return 'vampires';
+  }
+
+  // Check Fragile Ice ("Hielo Frágil"): captureStreak + flank voids + corner boosts + interior fragile/void
+  let matchesFragile =
+    Boolean(cfg.rules?.captureStreak) &&
+    cfg.tiles[3]?.[0] === 'void' &&
+    cfg.tiles[3]?.[7] === 'void' &&
+    cfg.tiles[4]?.[0] === 'void' &&
+    cfg.tiles[4]?.[7] === 'void' &&
+    cfg.tiles[2]?.[0] === 'boost' &&
+    cfg.tiles[2]?.[7] === 'boost' &&
+    cfg.tiles[5]?.[0] === 'boost' &&
+    cfg.tiles[5]?.[7] === 'boost';
+  for (let r = 2; r <= 5 && matchesFragile; r++) {
+    for (let c = 1; c <= 6; c++) {
+      const t = cfg.tiles[r]?.[c];
+      if (t !== 'fragile' && t !== 'void') {
+        matchesFragile = false;
+        break;
+      }
+    }
+  }
+  if (matchesFragile) {
+    return 'fragile';
+  }
 
   // Check Cross ("Cruz"): 4 corners (2x2 each) are 'void', center arms non-void, walls at [3][3] & [4][4]
   let matchesCross = true;
@@ -432,16 +654,32 @@ export function evaluateMoveAchievements(
   myColor: PieceColor,
   mySeatIndex: 0 | 1,
 ): string[] {
+  // Training mode isolates official achievements so undo/retry cannot farm them
+  if (room.mode === 'training') {
+    const trainingUnlocked: string[] = [];
+    if (room.lastTrainingFeedback?.explanation.includes('Gambito Botez')) {
+      trainingUnlocked.push('botez_gambit');
+    }
+    return trainingUnlocked;
+  }
+
   // Editor rooms only unlock Editor-specific achievements
   if (room.mode === 'editor') {
-    if (
-      move.color === myColor &&
-      room.customState?.config.rules.explosionOnCapture &&
-      move.san.includes('×')
-    ) {
-      return ['editor_boom'];
+    const editorUnlocked: string[] = [];
+    if (move.color === myColor) {
+      if (
+        room.customState?.config.rules.explosionOnCapture &&
+        move.san.includes('×')
+      ) {
+        editorUnlocked.push('editor_boom');
+      }
+      const lastCustomMove =
+        room.customState?.moveHistory[room.customState.moveHistory.length - 1];
+      if (lastCustomMove?.teleported) {
+        editorUnlocked.push('editor_portal_jump');
+      }
     }
-    return [];
+    return editorUnlocked;
   }
 
   const unlocked: string[] = [];
@@ -475,6 +713,10 @@ export function evaluateMoveAchievements(
   const isMyMove =
     move.color === myColor &&
     (room.mode !== 'coop' || move.actorSeat === undefined || move.actorSeat === mySeatIndex);
+
+  if (move.captured === 'q' && move.color !== myColor) {
+    unlocked.push('botez_gambit');
+  }
 
   if (!isMyMove) return unlocked;
 
@@ -527,12 +769,28 @@ export function evaluateGameEndAchievements(
 ): string[] {
   if (room.status !== 'finished') return [];
 
-  // Editor rooms only unlock Editor map completion achievements
+  if (room.mode === 'training') {
+    return room.winner === room.teamColor ? ['training_win'] : [];
+  }
+
+  // Editor & Secret Chaos rooms only unlock Editor/Secret-specific achievements
   if (room.mode === 'editor') {
     if (room.winner === myColor && room.customState) {
+      const editorEnded: string[] = [];
+      if (room.isChaosMode) {
+        editorEnded.push('secret_chaos_win');
+      }
       const preset = detectCustomPreset(room.customState.config);
-      if (preset === 'cross') return ['editor_beat_cross'];
-      if (preset === 'bridge') return ['editor_beat_bridge'];
+      if (preset === 'cross') editorEnded.push('editor_beat_cross');
+      if (preset === 'bridge') editorEnded.push('editor_beat_bridge');
+      if (preset === 'portals') editorEnded.push('editor_beat_portals');
+      if (preset === 'fragile') editorEnded.push('editor_beat_fragile');
+      if (preset === 'goal_race') editorEnded.push('editor_beat_goal_race');
+      if (preset === 'vampires') editorEnded.push('editor_beat_vampires');
+      if (room.customState.resultReason?.includes('Meta Real')) {
+        editorEnded.push('editor_goal_win');
+      }
+      return editorEnded;
     }
     return [];
   }
@@ -543,12 +801,24 @@ export function evaluateGameEndAchievements(
     unlocked.push('endurance_40');
   }
 
+  if (
+    room.aiOpponent === 'mittens' &&
+    room.winner === 'draw' &&
+    room.resultReason !== 'draw_agreement'
+  ) {
+    unlocked.push('mittens_draw');
+  }
+
   const iWon =
     room.mode === 'coop' || room.mode === 'solo'
       ? room.winner === room.teamColor
       : room.winner === myColor;
 
   if (!iWon) return unlocked;
+
+  if (room.aiOpponent === 'mittens') {
+    unlocked.push('mittens_win');
+  }
 
   if (room.mode === 'versus') {
     unlocked.push('versus_win');
@@ -560,7 +830,10 @@ export function evaluateGameEndAchievements(
     unlocked.push('speed_5min_win');
   }
 
-  if ((room.mode === 'coop' || room.mode === 'solo') && room.aiDifficulty === 'hard') {
+  if (
+    (room.mode === 'coop' || room.mode === 'solo') &&
+    (room.aiDifficulty === 'hard' || room.aiDifficulty === 'extreme')
+  ) {
     unlocked.push('hard_ai_win');
   }
 
@@ -580,7 +853,7 @@ export function evaluateChatAchievement(
   text: string,
 ): string[] {
   // Anti-cheat: chat achievements are for official modes
-  if (room.mode === 'editor') return [];
+  if (room.mode === 'editor' || room.mode === 'training') return [];
 
   const unlocked: string[] = [];
   const trimmed = text.trim();

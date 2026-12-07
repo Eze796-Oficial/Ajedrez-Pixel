@@ -17,7 +17,7 @@ export const PWAInstallButton: React.FC = () => {
         onClick={() => {
           void install();
         }}
-        className="pixel-btn bg-[#2C283E]/95 text-[#FFF3D1] px-3 py-2 flex items-center gap-2 text-xs font-medium"
+        className="pixel-btn h-10 bg-[#2C283E]/95 text-[#FFF3D1] px-3 flex items-center gap-2 text-xs font-medium"
       >
         <Download className="w-4 h-4 text-[#5FD38D]" />
         <span className="whitespace-nowrap">Instalar App</span>
@@ -31,7 +31,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="pixel-btn bg-[#232030]/90 text-[#FFF3D1] px-3 py-2 flex items-center gap-2 text-xs font-medium"
+          className="pixel-btn h-10 bg-[#232030]/90 text-[#FFF3D1] px-3 flex items-center gap-2 text-xs font-medium"
         >
           <Download className="w-4 h-4 text-[#E5A93B]" />
           <span className="whitespace-nowrap">Instalar en iOS</span>

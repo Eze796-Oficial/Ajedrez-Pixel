@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
-import type { PieceColor } from '../shared/types';
+import type { PieceColor, TrainingSuggestedMove } from '../shared/types';
 import { PixelPiece, type PieceType } from './PixelPieces';
 
 interface ChessBoardProps {
@@ -10,6 +10,7 @@ interface ChessBoardProps {
   canMove: boolean;
   inCheck: boolean;
   lastMove: { from: string; to: string } | null;
+  suggestedMove?: TrainingSuggestedMove | null;
   onMove: (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => void;
 }
 
@@ -23,6 +24,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   canMove,
   inCheck,
   lastMove,
+  suggestedMove = null,
   onMove,
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -149,6 +151,8 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
               const isSelected = selectedSquare === sq;
               const isLastFrom = lastMove?.from === sq;
               const isLastTo = lastMove?.to === sq;
+              const isSuggestedFrom = suggestedMove?.from === sq;
+              const isSuggestedTo = suggestedMove?.to === sq;
               const targetMeta = legalTargets.get(sq);
               const isCheckedKing =
                 inCheck && cell?.type === 'k' && cell?.color === turn;
@@ -156,6 +160,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
               let squareBg = isLight ? 'bg-[#E2D4B7]' : 'bg-[#5A6B57]';
               if (isLastFrom || isLastTo) {
                 squareBg = isLight ? 'bg-[#E7C97E]' : 'bg-[#868B4C]';
+              }
+              if (isSuggestedFrom || isSuggestedTo) {
+                squareBg = isLight ? 'bg-[#8EE5EA]' : 'bg-[#2C7B88]';
               }
               if (isSelected) {
                 squareBg = isLight ? 'bg-[#F3D783]' : 'bg-[#A19649]';
@@ -198,6 +205,16 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                     >
                       {file}
                     </span>
+                  )}
+
+                  {/* Coach Pixel suggested move border */}
+                  {(isSuggestedFrom || isSuggestedTo) && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-0 pointer-events-none z-10 border-2 ${
+                        isSuggestedTo ? 'border-[#54F0FF] animate-pulse' : 'border-dashed border-[#A6FAFF]'
+                      }`}
+                    />
                   )}
 
                   {/* Selected pixel corner highlight */}

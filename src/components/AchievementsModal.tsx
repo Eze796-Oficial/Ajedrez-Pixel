@@ -6,7 +6,7 @@ import {
   type AchievementDef,
   type UnlockedAchievementsMap,
 } from '../achievements/achievements';
-import { PixelCrownEmblem, PixelPiece } from './PixelPieces';
+import { PixelCrownEmblem, PixelMittensAvatar, PixelPiece } from './PixelPieces';
 
 interface AchievementsModalProps {
   isOpen: boolean;
@@ -21,6 +21,9 @@ type FilterTab = 'all' | AchievementCategory;
 function AchievementSprite({ def }: { def: AchievementDef }) {
   if (def.icon === 'crown') {
     return <PixelCrownEmblem className="w-full h-full" />;
+  }
+  if (def.icon === 'mittens') {
+    return <PixelMittensAvatar intense className="w-full h-full" />;
   }
   return <PixelPiece type={def.icon} color={def.iconColor} />;
 }
@@ -122,8 +125,8 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
 
           <p className="text-xs text-[#B5AEC4] leading-snug">
             {isInEditorMode
-              ? 'Modo Editor: solo los logros propios del Editor y sus secretos pueden desbloquearse aquí. Los logros oficiales están protegidos contra trampas.'
-              : 'Los logros oficiales requieren jugar 1 Jugador, 1 vs 1 o Coop vs IA. El Modo Editor tiene sus propios desafíos especiales.'}
+              ? 'Modo Editor / Entrenamiento: los logros oficiales están protegidos contra trampas aquí; solo aplican sus logros y secretos propios.'
+              : 'Los logros oficiales requieren jugar 1 Jugador, 1 vs 1 o Coop vs IA. Editor y Entrenamiento tienen sus propios desafíos especiales.'}
           </p>
 
           <div className="grid grid-cols-4 gap-1.5">

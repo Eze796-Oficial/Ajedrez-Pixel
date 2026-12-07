@@ -26,6 +26,13 @@ const COOP_QUICK_REPLIES = [
   '¡Buen equipo!',
 ];
 
+const TRAINING_QUICK_REPLIES = [
+  '¡Gracias Coach!',
+  '¿Qué opinas?',
+  'Google En Passant',
+  '¡No pasarás!',
+];
+
 export const ChatPanel: React.FC<ChatPanelProps> = ({
   messages,
   mySeatIndex,
@@ -88,7 +95,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   };
 
-  const quickReplies = mode === 'coop' ? COOP_QUICK_REPLIES : VERSUS_QUICK_REPLIES;
+  const quickReplies =
+    mode === 'coop'
+      ? COOP_QUICK_REPLIES
+      : mode === 'training'
+        ? TRAINING_QUICK_REPLIES
+        : VERSUS_QUICK_REPLIES;
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -191,7 +203,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           value={draft}
           onChange={handleInputChange}
           maxLength={300}
-          placeholder={mode === 'coop' ? 'Coordina con tu amigo...' : 'Escribe un mensaje...'}
+          placeholder={
+            mode === 'coop'
+              ? 'Coordina con tu amigo...'
+              : mode === 'training'
+                ? 'Comenta con Coach Pixel...'
+                : 'Escribe un mensaje...'
+          }
           aria-label="Mensaje de chat"
           className="flex-1 min-w-0 bg-[#1D1B26] border-2 border-[#322E44] focus:border-[#E5A93B] focus:outline-none px-2.5 py-2 text-sm text-[#F2ECE1] placeholder-[#78718A]"
         />

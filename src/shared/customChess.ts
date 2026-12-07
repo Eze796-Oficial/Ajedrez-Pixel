@@ -8,7 +8,10 @@ export type CustomTileType =
   | 'fragile'
   | 'portal'
   | 'boost'
-  | 'goal';
+  | 'goal'
+  | 'ice'
+  | 'trap'
+  | 'upgrade';
 export type CustomWinCondition = 'checkmate' | 'king_capture' | 'annihilation';
 export type CustomPawnRule = 'normal' | 'omni_one';
 
@@ -38,6 +41,9 @@ export interface CustomRules {
   vampireCapture: boolean;
   wrapHorizontal: boolean;
   captureStreak: boolean;
+  pieceMutate: boolean;
+  breakWalls: boolean;
+  spawnClone: boolean;
   startingTurn: PieceColor;
   pieceRanges: CustomPieceRanges;
 }
@@ -78,6 +84,7 @@ export interface CustomGameState {
     color: PieceColor;
     from: CustomCoord;
     to: CustomCoord;
+    teleported?: boolean;
   }[];
 }
 
@@ -101,6 +108,9 @@ export const DEFAULT_CUSTOM_RULES: CustomRules = {
   vampireCapture: false,
   wrapHorizontal: false,
   captureStreak: false,
+  pieceMutate: false,
+  breakWalls: false,
+  spawnClone: false,
   startingTurn: 'w',
   pieceRanges: { ...DEFAULT_PIECE_RANGES },
 };
@@ -111,7 +121,10 @@ export function isWalkableTile(tile: CustomTileType | undefined): boolean {
     tile === 'fragile' ||
     tile === 'portal' ||
     tile === 'boost' ||
-    tile === 'goal'
+    tile === 'goal' ||
+    tile === 'ice' ||
+    tile === 'trap' ||
+    tile === 'upgrade'
   );
 }
 
@@ -228,6 +241,241 @@ export function createBridgePresetConfig(): CustomBoardConfig {
   return cfg;
 }
 
+export function createPortalsPresetConfig(): CustomBoardConfig {
+  const cfg = createEmptyCustomConfig(8, 8, {
+    ...DEFAULT_CUSTOM_RULES,
+    winCondition: 'king_capture',
+    knightJumpWalls: true,
+  });
+
+  for (let c = 1; c <= 6; c++) {
+    cfg.tiles[3][c] = 'wall';
+    cfg.tiles[4][c] = 'wall';
+  }
+  cfg.tiles[3][0] = 'boost';
+  cfg.tiles[3][7] = 'boost';
+  cfg.tiles[4][0] = 'boost';
+  cfg.tiles[4][7] = 'boost';
+
+  cfg.tiles[2][2] = 'portal';
+  cfg.tiles[2][5] = 'portal';
+  cfg.tiles[5][2] = 'portal';
+  cfg.tiles[5][5] = 'portal';
+
+  const back: CustomPieceType[] = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+  for (let c = 0; c < 8; c++) {
+    cfg.pieces[0][c] = { color: 'b', type: back[c], hasMoved: false };
+    cfg.pieces[1][c] = { color: 'b', type: 'p', hasMoved: false };
+    cfg.pieces[6][c] = { color: 'w', type: 'p', hasMoved: false };
+    cfg.pieces[7][c] = { color: 'w', type: back[c], hasMoved: false };
+  }
+  return cfg;
+}
+
+export function createFragilePresetConfig(): CustomBoardConfig {
+  const cfg = createEmptyCustomConfig(8, 8, {
+    ...DEFAULT_CUSTOM_RULES,
+    winCondition: 'king_capture',
+    captureStreak: true,
+  });
+
+  for (let r = 2; r <= 5; r++) {
+    for (let c = 1; c <= 6; c++) {
+      cfg.tiles[r][c] = 'fragile';
+    }
+  }
+  cfg.tiles[3][0] = 'void';
+  cfg.tiles[3][7] = 'void';
+  cfg.tiles[4][0] = 'void';
+  cfg.tiles[4][7] = 'void';
+
+  cfg.tiles[2][0] = 'boost';
+  cfg.tiles[2][7] = 'boost';
+  cfg.tiles[5][0] = 'boost';
+  cfg.tiles[5][7] = 'boost';
+
+  const back: CustomPieceType[] = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+  for (let c = 0; c < 8; c++) {
+    cfg.pieces[0][c] = { color: 'b', type: back[c], hasMoved: false };
+    cfg.pieces[1][c] = { color: 'b', type: 'p', hasMoved: false };
+    cfg.pieces[6][c] = { color: 'w', type: 'p', hasMoved: false };
+    cfg.pieces[7][c] = { color: 'w', type: back[c], hasMoved: false };
+  }
+  return cfg;
+}
+
+export function createGoalRacePresetConfig(): CustomBoardConfig {
+  const cfg = createEmptyCustomConfig(9, 7, {
+    ...DEFAULT_CUSTOM_RULES,
+    winCondition: 'king_capture',
+    pieceRanges: { ...DEFAULT_PIECE_RANGES, k: 2 },
+  });
+
+  cfg.tiles[4][3] = 'goal';
+  cfg.tiles[4][2] = 'wall';
+  cfg.tiles[4][4] = 'wall';
+  cfg.tiles[4][1] = 'boost';
+  cfg.tiles[4][5] = 'boost';
+  cfg.tiles[4][0] = 'void';
+  cfg.tiles[4][6] = 'void';
+  cfg.tiles[3][3] = 'fragile';
+  cfg.tiles[5][3] = 'fragile';
+  cfg.tiles[2][0] = 'portal';
+  cfg.tiles[6][6] = 'portal';
+
+  const back: CustomPieceType[] = ['r', 'n', 'b', 'k', 'b', 'n', 'r'];
+  for (let c = 0; c < 7; c++) {
+    cfg.pieces[0][c] = { color: 'b', type: back[c], hasMoved: false };
+    cfg.pieces[8][c] = { color: 'w', type: back[c], hasMoved: false };
+    if (c >= 1 && c <= 5) {
+      cfg.pieces[1][c] = { color: 'b', type: 'p', hasMoved: false };
+      cfg.pieces[7][c] = { color: 'w', type: 'p', hasMoved: false };
+    }
+  }
+  return cfg;
+}
+
+export function createVampireArenaPresetConfig(): CustomBoardConfig {
+  const cfg = createEmptyCustomConfig(8, 8, {
+    ...DEFAULT_CUSTOM_RULES,
+    winCondition: 'king_capture',
+    vampireCapture: true,
+    wrapHorizontal: true,
+    pieceRanges: { ...DEFAULT_PIECE_RANGES, p: 2 },
+  });
+
+  cfg.tiles[2][3] = 'wall';
+  cfg.tiles[2][4] = 'wall';
+  cfg.tiles[5][3] = 'wall';
+  cfg.tiles[5][4] = 'wall';
+
+  cfg.tiles[3][3] = 'fragile';
+  cfg.tiles[3][4] = 'fragile';
+  cfg.tiles[4][3] = 'fragile';
+  cfg.tiles[4][4] = 'fragile';
+
+  cfg.tiles[3][0] = 'portal';
+  cfg.tiles[4][7] = 'portal';
+  cfg.tiles[3][7] = 'boost';
+  cfg.tiles[4][0] = 'boost';
+
+  const back: CustomPieceType[] = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+  for (let c = 0; c < 8; c++) {
+    cfg.pieces[0][c] = { color: 'b', type: back[c], hasMoved: false };
+    cfg.pieces[1][c] = { color: 'b', type: 'p', hasMoved: false };
+    cfg.pieces[6][c] = { color: 'w', type: 'p', hasMoved: false };
+    cfg.pieces[7][c] = { color: 'w', type: back[c], hasMoved: false };
+  }
+  return cfg;
+}
+
+export type ChaosVariant = 'storm' | 'siege' | 'gold_rush';
+
+export function createChaosPresetConfig(
+  variant: ChaosVariant = 'storm',
+): CustomBoardConfig {
+  if (variant === 'siege') {
+    const cfg = createEmptyCustomConfig(8, 8, {
+      ...DEFAULT_CUSTOM_RULES,
+      winCondition: 'king_capture',
+      breakWalls: true,
+      spawnClone: true,
+      knightJumpWalls: true,
+      pieceRanges: { ...DEFAULT_PIECE_RANGES, p: 2 },
+    });
+    for (let c = 0; c < 8; c++) {
+      if (c === 1 || c === 6) {
+        cfg.tiles[3][c] = 'boost';
+        cfg.tiles[4][c] = 'boost';
+      } else {
+        cfg.tiles[3][c] = 'wall';
+        cfg.tiles[4][c] = 'wall';
+      }
+    }
+    cfg.tiles[2][3] = 'upgrade';
+    cfg.tiles[5][4] = 'upgrade';
+    cfg.tiles[2][0] = 'trap';
+    cfg.tiles[5][7] = 'trap';
+
+    const back: CustomPieceType[] = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+    for (let c = 0; c < 8; c++) {
+      cfg.pieces[0][c] = { color: 'b', type: back[c], hasMoved: false };
+      cfg.pieces[1][c] = { color: 'b', type: 'p', hasMoved: false };
+      cfg.pieces[6][c] = { color: 'w', type: 'p', hasMoved: false };
+      cfg.pieces[7][c] = { color: 'w', type: back[c], hasMoved: false };
+    }
+    return cfg;
+  }
+
+  if (variant === 'gold_rush') {
+    const cfg = createEmptyCustomConfig(8, 8, {
+      ...DEFAULT_CUSTOM_RULES,
+      winCondition: 'king_capture',
+      captureStreak: true,
+      pieceRanges: { ...DEFAULT_PIECE_RANGES, k: 2 },
+    });
+    cfg.tiles[3][3] = 'goal';
+    cfg.tiles[4][4] = 'goal';
+    cfg.tiles[3][4] = 'trap';
+    cfg.tiles[4][3] = 'trap';
+    for (const c of [1, 2, 5, 6]) {
+      cfg.tiles[3][c] = 'ice';
+      cfg.tiles[4][c] = 'ice';
+    }
+    cfg.tiles[2][1] = 'boost';
+    cfg.tiles[2][6] = 'boost';
+    cfg.tiles[5][1] = 'boost';
+    cfg.tiles[5][6] = 'boost';
+    cfg.tiles[3][0] = 'portal';
+    cfg.tiles[4][7] = 'portal';
+
+    const back: CustomPieceType[] = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+    for (let c = 0; c < 8; c++) {
+      cfg.pieces[0][c] = { color: 'b', type: back[c], hasMoved: false };
+      cfg.pieces[1][c] = { color: 'b', type: 'p', hasMoved: false };
+      cfg.pieces[6][c] = { color: 'w', type: 'p', hasMoved: false };
+      cfg.pieces[7][c] = { color: 'w', type: back[c], hasMoved: false };
+    }
+    return cfg;
+  }
+
+  // 'storm' default: mirrored chaos with ice, portals, traps, upgrades, pieceMutate & wrapHorizontal
+  const cfg = createEmptyCustomConfig(8, 8, {
+    ...DEFAULT_CUSTOM_RULES,
+    winCondition: 'king_capture',
+    pieceMutate: true,
+    wrapHorizontal: true,
+    vampireCapture: true,
+  });
+
+  const chaosTiles: CustomTileType[] = ['ice', 'portal', 'boost', 'trap', 'upgrade', 'fragile'];
+  let portalCount = 0;
+  for (let r = 2; r <= 3; r++) {
+    for (let c = 0; c < 8; c++) {
+      if ((r + c) % 2 === 0) {
+        let pick = chaosTiles[Math.floor(Math.random() * chaosTiles.length)];
+        if (pick === 'portal') portalCount++;
+        cfg.tiles[r][c] = pick;
+        cfg.tiles[7 - r][7 - c] = pick;
+      }
+    }
+  }
+  if (portalCount === 1) {
+    // Ensure at least 2 portals if one spawned
+    cfg.tiles[3][1] = 'portal';
+    cfg.tiles[4][6] = 'portal';
+  }
+
+  const back: CustomPieceType[] = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+  for (let c = 0; c < 8; c++) {
+    cfg.pieces[0][c] = { color: 'b', type: back[c], hasMoved: false };
+    cfg.pieces[1][c] = { color: 'b', type: 'p', hasMoved: false };
+    cfg.pieces[6][c] = { color: 'w', type: 'p', hasMoved: false };
+    cfg.pieces[7][c] = { color: 'w', type: back[c], hasMoved: false };
+  }
+  return cfg;
+}
+
 export function cloneCustomConfig(cfg: CustomBoardConfig): CustomBoardConfig {
   return {
     rows: cfg.rows,
@@ -270,6 +518,9 @@ const VALID_TILES = new Set<CustomTileType>([
   'portal',
   'boost',
   'goal',
+  'ice',
+  'trap',
+  'upgrade',
 ]);
 
 export function sanitizeCustomConfig(raw: CustomBoardConfig): CustomBoardConfig {
@@ -290,6 +541,9 @@ export function sanitizeCustomConfig(raw: CustomBoardConfig): CustomBoardConfig 
     vampireCapture: Boolean(raw.rules?.vampireCapture),
     wrapHorizontal: Boolean(raw.rules?.wrapHorizontal),
     captureStreak: Boolean(raw.rules?.captureStreak),
+    pieceMutate: Boolean(raw.rules?.pieceMutate),
+    breakWalls: Boolean(raw.rules?.breakWalls),
+    spawnClone: Boolean(raw.rules?.spawnClone),
     startingTurn: raw.rules?.startingTurn === 'b' ? 'b' : 'w',
     pieceRanges: sanitizePieceRanges(raw.rules?.pieceRanges),
   };
@@ -580,7 +834,16 @@ function getPseudoMovesForSquare(
       for (let step = 1; step <= hardLimit; step++) {
         const coord = resolveCoord(cfg, r + dr * step, c + dc * step);
         if (!coord || (coord.r === r && coord.c === c)) break;
-        if (!isPlayable(cfg, coord.r, coord.c)) break;
+        if (!isPlayable(cfg, coord.r, coord.c)) {
+          if (
+            cfg.rules.breakWalls &&
+            (type === 'r' || type === 'q') &&
+            cfg.tiles[coord.r]?.[coord.c] === 'wall'
+          ) {
+            moves.push({ from: { r, c }, to: coord });
+          }
+          break;
+        }
         const occupant = cfg.pieces[coord.r][coord.c];
         if (!occupant) {
           moves.push({ from: { r, c }, to: coord });
@@ -731,15 +994,55 @@ function findNextPortal(
 function simulateBoardMove(
   cfg: CustomBoardConfig,
   move: CustomMove,
-): { next: CustomBoardConfig; finalTo: CustomCoord; landedOnBoost: boolean } {
+): {
+  next: CustomBoardConfig;
+  finalTo: CustomCoord;
+  landedOnBoost: boolean;
+  teleported: boolean;
+} {
   const next = cloneCustomConfig(cfg);
   const moving = next.pieces[move.from.r][move.from.c];
   if (!moving) {
-    return { next, finalTo: move.to, landedOnBoost: false };
+    return { next, finalTo: move.to, landedOnBoost: false, teleported: false };
   }
 
   let finalTo: CustomCoord = { ...move.to };
   let capturedPiece = next.pieces[finalTo.r][finalTo.c];
+  let teleported = false;
+
+  // Demolición: rooks & queens can smash into a wall tile and convert it into empty ground
+  if (next.rules.breakWalls && next.tiles[finalTo.r][finalTo.c] === 'wall') {
+    next.tiles[finalTo.r][finalTo.c] = 'empty';
+  }
+
+  // Hielo deslizante: if landing on empty ice along a straight/diagonal line, keep sliding
+  if (next.tiles[finalTo.r][finalTo.c] === 'ice' && !capturedPiece) {
+    const dr = move.to.r - move.from.r;
+    let rawDc = move.to.c - move.from.c;
+    if (next.rules.wrapHorizontal && Math.abs(rawDc) > next.cols / 2) {
+      rawDc = rawDc > 0 ? rawDc - next.cols : rawDc + next.cols;
+    }
+    if (dr === 0 || rawDc === 0 || Math.abs(dr) === Math.abs(rawDc)) {
+      const stepR = Math.sign(dr);
+      const stepC = Math.sign(rawDc);
+      if (stepR !== 0 || stepC !== 0) {
+        const maxSlide = Math.max(next.rows, next.cols);
+        for (let s = 0; s < maxSlide; s++) {
+          if (next.tiles[finalTo.r][finalTo.c] !== 'ice') break;
+          const cand = resolveCoord(next, finalTo.r + stepR, finalTo.c + stepC);
+          if (
+            !cand ||
+            !isPlayable(next, cand.r, cand.c) ||
+            next.pieces[cand.r][cand.c] ||
+            (cand.r === move.from.r && cand.c === move.from.c)
+          ) {
+            break;
+          }
+          finalTo = cand;
+        }
+      }
+    }
+  }
 
   // Portal teleportation if landing on a portal with another valid portal exit
   if (next.tiles[finalTo.r][finalTo.c] === 'portal') {
@@ -749,6 +1052,7 @@ function simulateBoardMove(
       if (!destOcc || next.rules.friendlyFire || destOcc.color !== moving.color) {
         finalTo = destPortal;
         capturedPiece = destOcc;
+        teleported = true;
       }
     }
   }
@@ -759,6 +1063,21 @@ function simulateBoardMove(
   next.pieces[move.from.r][move.from.c] = null;
   if (next.tiles[move.from.r][move.from.c] === 'fragile') {
     next.tiles[move.from.r][move.from.c] = 'void';
+  }
+
+  // Clonación: capturing leaves behind an allied Pawn at origin (unless atomic explosion or fragile collapsed)
+  if (
+    isCapture &&
+    next.rules.spawnClone &&
+    !next.rules.explosionOnCapture &&
+    isPlayable(next, move.from.r, move.from.c) &&
+    !next.pieces[move.from.r][move.from.c]
+  ) {
+    next.pieces[move.from.r][move.from.c] = {
+      color: moving.color,
+      type: 'p',
+      hasMoved: true,
+    };
   }
 
   if (move.isCastle) {
@@ -779,6 +1098,10 @@ function simulateBoardMove(
   }
 
   let finalType: CustomPieceType = move.promotion || moving.type;
+  const promoRank = moving.color === 'w' ? 0 : next.rows - 1;
+  if (finalType === 'p' && finalTo.r === promoRank && !move.promotion) {
+    finalType = 'q';
+  }
 
   // Vampire Capture: transform into captured piece type (kings stay kings)
   if (
@@ -789,6 +1112,35 @@ function simulateBoardMove(
     capturedPiece.type !== 'k'
   ) {
     finalType = capturedPiece.type;
+  }
+
+  // Forja Real (upgrade tile): upgrades any non-King/non-Queen piece to Queen and consumes the forge
+  let wasUpgradedOnForge = false;
+  if (
+    finalType !== 'k' &&
+    finalType !== 'q' &&
+    next.tiles[finalTo.r][finalTo.c] === 'upgrade'
+  ) {
+    finalType = 'q';
+    wasUpgradedOnForge = true;
+    next.tiles[finalTo.r][finalTo.c] = 'empty';
+  }
+
+  // Ruleta de piezas (pieceMutate): cycles non-King piece type after each move
+  if (
+    next.rules.pieceMutate &&
+    finalType !== 'k' &&
+    !move.promotion &&
+    !wasUpgradedOnForge
+  ) {
+    const mutateOrder: Record<Exclude<CustomPieceType, 'k'>, CustomPieceType> = {
+      p: 'n',
+      n: 'b',
+      b: 'r',
+      r: 'q',
+      q: 'n',
+    };
+    finalType = mutateOrder[finalType];
   }
 
   next.pieces[finalTo.r][finalTo.c] = {
@@ -812,11 +1164,20 @@ function simulateBoardMove(
     }
   }
 
+  // Casilla Trampa (trap): destroys any piece landing on it and disarms itself
+  if (
+    next.tiles[finalTo.r][finalTo.c] === 'trap' &&
+    next.pieces[finalTo.r][finalTo.c]
+  ) {
+    next.pieces[finalTo.r][finalTo.c] = null;
+    next.tiles[finalTo.r][finalTo.c] = 'empty';
+  }
+
   const landedOnBoost =
     next.tiles[finalTo.r][finalTo.c] === 'boost' &&
     Boolean(next.pieces[finalTo.r][finalTo.c]);
 
-  return { next, finalTo, landedOnBoost };
+  return { next, finalTo, landedOnBoost, teleported };
 }
 
 export function getLegalCustomMoves(
@@ -980,7 +1341,7 @@ export function applyCustomMove(
   };
 
   const movingPiece = state.config.pieces[finalMove.from.r][finalMove.from.c];
-  const { next: nextConfig, finalTo, landedOnBoost } = simulateBoardMove(
+  const { next: nextConfig, finalTo, landedOnBoost, teleported } = simulateBoardMove(
     state.config,
     finalMove,
   );
@@ -1037,6 +1398,7 @@ export function applyCustomMove(
         color: state.turn,
         from: finalMove.from,
         to: finalTo,
+        teleported,
       },
     ],
   };
@@ -1136,7 +1498,7 @@ export function chooseCustomAiMove(
   const moves = getLegalCustomMoves(state.config, aiColor);
   if (moves.length === 0) return null;
 
-  const depth = difficulty === 'easy' ? 1 : difficulty === 'medium' ? 2 : 2;
+  const depth = difficulty === 'easy' ? 1 : difficulty === 'extreme' ? 3 : 2;
   const ordered = moves.sort((a, b) => (b.isCapture ? 1 : 0) - (a.isCapture ? 1 : 0));
 
   const scored: { move: CustomMove; score: number }[] = [];

@@ -4,6 +4,7 @@ import {
   Copy,
   Crown,
   Eraser,
+  Flame,
   FolderOpen,
   Globe,
   Grid2x2,
@@ -15,7 +16,9 @@ import {
   RotateCcw,
   Save,
   Shield,
+  Skull,
   Sliders,
+  Snowflake,
   Sparkles,
   Square,
   Trash2,
@@ -37,6 +40,10 @@ import {
   createCrossPresetConfig,
   createCustomGameState,
   createEmptyCustomConfig,
+  createFragilePresetConfig,
+  createGoalRacePresetConfig,
+  createPortalsPresetConfig,
+  createVampireArenaPresetConfig,
   DEFAULT_PIECE_RANGES,
   isWalkableTile,
   resizeCustomConfig,
@@ -237,9 +244,20 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
         if (nextState.status === 'finished') {
           pixelSfx.playGameOver(nextState.winner === humanTestColor);
           if (nextState.winner === humanTestColor) {
+            const winIds: string[] = [];
             const preset = detectCustomPreset(nextState.config);
-            if (preset === 'cross') onUnlockAchievements?.(['editor_beat_cross']);
-            if (preset === 'bridge') onUnlockAchievements?.(['editor_beat_bridge']);
+            if (preset === 'cross') winIds.push('editor_beat_cross');
+            if (preset === 'bridge') winIds.push('editor_beat_bridge');
+            if (preset === 'portals') winIds.push('editor_beat_portals');
+            if (preset === 'fragile') winIds.push('editor_beat_fragile');
+            if (preset === 'goal_race') winIds.push('editor_beat_goal_race');
+            if (preset === 'vampires') winIds.push('editor_beat_vampires');
+            if (nextState.resultReason?.includes('Meta Real')) {
+              winIds.push('editor_goal_win');
+            }
+            if (winIds.length > 0) {
+              onUnlockAchievements?.(winIds);
+            }
           }
         } else if (nextState.inCheck) {
           pixelSfx.playCheck();
@@ -505,6 +523,13 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
       earned.push('editor_boom');
     }
 
+    if (
+      lastHist?.teleported &&
+      (modeView === 'play_local' || lastHist.color === humanTestColor)
+    ) {
+      earned.push('editor_portal_jump');
+    }
+
     if (nextState.status === 'finished') {
       pixelSfx.playGameOver(
         modeView === 'play_local' ? true : nextState.winner === humanTestColor,
@@ -513,6 +538,13 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
         const preset = detectCustomPreset(nextState.config);
         if (preset === 'cross') earned.push('editor_beat_cross');
         if (preset === 'bridge') earned.push('editor_beat_bridge');
+        if (preset === 'portals') earned.push('editor_beat_portals');
+        if (preset === 'fragile') earned.push('editor_beat_fragile');
+        if (preset === 'goal_race') earned.push('editor_beat_goal_race');
+        if (preset === 'vampires') earned.push('editor_beat_vampires');
+        if (nextState.resultReason?.includes('Meta Real')) {
+          earned.push('editor_goal_win');
+        }
       }
     } else if (nextState.inCheck) {
       pixelSfx.playCheck();
@@ -724,6 +756,9 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
     portal: 'Portal (teletransporta)',
     boost: 'Turbo (+1 mov. al pisar)',
     goal: 'Meta Real (gana el Rey al llegar)',
+    ice: 'Hielo (desliza hasta frenar)',
+    trap: 'Trampa (destruye la pieza)',
+    upgrade: 'Forja Real (mejora a Reina)',
   };
 
   const activeBrushLabel =
@@ -754,6 +789,10 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
             { label: 'Clásico 8×8', fn: createClassicCustomConfig },
             { label: 'Cruz', fn: createCrossPresetConfig },
             { label: 'Puente', fn: createBridgePresetConfig },
+            { label: 'Portales', fn: createPortalsPresetConfig },
+            { label: 'Hielo Frágil', fn: createFragilePresetConfig },
+            { label: 'Carrera Real', fn: createGoalRacePresetConfig },
+            { label: 'Vampiros', fn: createVampireArenaPresetConfig },
             {
               label: 'Vaciar',
               fn: () => createEmptyCustomConfig(config.rows, config.cols, config.rules),
@@ -858,6 +897,14 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                         : 'bg-[#2C684E] hover:brightness-110';
                     } else if (tile === 'goal') {
                       cellClasses = 'bg-[#75531B] hover:brightness-110';
+                    } else if (tile === 'ice') {
+                      cellClasses = isLight
+                        ? 'bg-[#8FD4EA] hover:brightness-105'
+                        : 'bg-[#4D92B0] hover:brightness-110';
+                    } else if (tile === 'trap') {
+                      cellClasses = 'bg-[#4B232B] hover:brightness-115';
+                    } else if (tile === 'upgrade') {
+                      cellClasses = 'bg-[#5B3B1E] hover:brightness-115';
                     } else {
                       cellClasses = isLight
                         ? 'bg-[#E2D4B7] hover:brightness-105'
@@ -913,6 +960,48 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                             aria-hidden="true"
                             className="absolute inset-1 border-2 border-[#E5A93B] pointer-events-none"
                           />
+                        )}
+                        {tile === 'ice' && (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-1 border-t-2 border-l-2 border-[#E5FAFF]/75 pointer-events-none"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="absolute bottom-0.5 right-1 font-pixel text-[8px] text-[#DFF9FF]/90 leading-none pointer-events-none"
+                            >
+                              *
+                            </span>
+                          </>
+                        )}
+                        {tile === 'trap' && (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-1 border-2 border-dashed border-[#D94854]/80 pointer-events-none"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="font-pixel text-[11px] text-[#FF8791]/75 leading-none pointer-events-none"
+                            >
+                              ×
+                            </span>
+                          </>
+                        )}
+                        {tile === 'upgrade' && (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-1 border-2 border-[#FFAE42]/90 pointer-events-none"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="absolute bottom-0.5 right-1 font-pixel text-[8px] text-[#FFD48A]/90 leading-none pointer-events-none"
+                            >
+                              ▲
+                            </span>
+                          </>
                         )}
                         {isWalkableTile(tile) && piece && (
                           <div className="relative z-10 w-[84%] h-[84%] pointer-events-none">
@@ -1157,8 +1246,50 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => setBrush({ kind: 'erase_piece' })}
+                      onClick={() => setBrush({ kind: 'tile', tile: 'ice' })}
+                      title="Desliza la pieza en la misma dirección hasta salir del hielo"
                       className={`p-2 border-2 text-xs font-medium flex items-center gap-2 ${
+                        brush.kind === 'tile' && brush.tile === 'ice'
+                          ? 'bg-[#2C283E] border-[#E5A93B] text-[#FFF3D1]'
+                          : 'bg-[#16141E] border-[#2E2A3F] text-[#B8B0C8]'
+                      }`}
+                    >
+                      <Snowflake className="w-3.5 h-3.5 text-[#8FD4EA] shrink-0" />
+                      <span>Hielo</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBrush({ kind: 'tile', tile: 'trap' })}
+                      title="Destruye cualquier pieza que caiga encima (un solo uso)"
+                      className={`p-2 border-2 text-xs font-medium flex items-center gap-2 ${
+                        brush.kind === 'tile' && brush.tile === 'trap'
+                          ? 'bg-[#2C283E] border-[#E5A93B] text-[#FFF3D1]'
+                          : 'bg-[#16141E] border-[#2E2A3F] text-[#B8B0C8]'
+                      }`}
+                    >
+                      <Skull className="w-3.5 h-3.5 text-[#FF8791] shrink-0" />
+                      <span>Trampa</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBrush({ kind: 'tile', tile: 'upgrade' })}
+                      title="Convierte en Reina a la primera ficha aliada (no Rey) que la pise"
+                      className={`p-2 border-2 text-xs font-medium flex items-center gap-2 ${
+                        brush.kind === 'tile' && brush.tile === 'upgrade'
+                          ? 'bg-[#2C283E] border-[#E5A93B] text-[#FFF3D1]'
+                          : 'bg-[#16141E] border-[#2E2A3F] text-[#B8B0C8]'
+                      }`}
+                    >
+                      <Flame className="w-3.5 h-3.5 text-[#FFAE42] shrink-0" />
+                      <span>Forja Real</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBrush({ kind: 'erase_piece' })}
+                      className={`p-2 border-2 text-xs font-medium flex items-center gap-2 col-span-2 ${
                         brush.kind === 'erase_piece'
                           ? 'bg-[#2C283E] border-[#E5A93B] text-[#FFF3D1]'
                           : 'bg-[#16141E] border-[#2E2A3F] text-[#B8B0C8]'
@@ -1395,6 +1526,21 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                         key: 'captureStreak',
                         title: 'Racha al capturar',
                         desc: 'Cada vez que capturas una pieza ganas +1 movimiento extra.',
+                      },
+                      {
+                        key: 'pieceMutate',
+                        title: 'Ruleta de piezas',
+                        desc: 'Al mover una pieza (no Rey), rota al siguiente tipo.',
+                      },
+                      {
+                        key: 'breakWalls',
+                        title: 'Demolición de muros',
+                        desc: 'Torres y Reinas pueden destruir muros al chocar contra ellos.',
+                      },
+                      {
+                        key: 'spawnClone',
+                        title: 'Clonación al capturar',
+                        desc: 'Al capturar una pieza, aparece un peón aliado en tu origen.',
                       },
                       {
                         key: 'vampireCapture',

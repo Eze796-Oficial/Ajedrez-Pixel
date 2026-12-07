@@ -61,7 +61,9 @@ export const CustomChessBoard: React.FC<CustomChessBoardProps> = ({
 
   const handleSquareClick = (r: number, c: number) => {
     if (!canMove) return;
-    if (!isWalkableTile(config.tiles[r][c])) {
+    const key = `${r}-${c}`;
+    const targetInfo = targetsForSelected.get(key);
+    if (!isWalkableTile(config.tiles[r][c]) && !(selected && targetInfo)) {
       setSelected(null);
       return;
     }
@@ -71,8 +73,6 @@ export const CustomChessBoard: React.FC<CustomChessBoardProps> = ({
       return;
     }
 
-    const key = `${r}-${c}`;
-    const targetInfo = targetsForSelected.get(key);
     if (selected && targetInfo) {
       if (targetInfo.hasPromo) {
         setPendingPromo({ from: selected, to: { r, c } });
@@ -117,7 +117,31 @@ export const CustomChessBoard: React.FC<CustomChessBoardProps> = ({
                 );
               }
 
+              const targetMeta = targetsForSelected.get(`${r}-${c}`);
+
               if (tile === 'wall') {
+                if (targetMeta) {
+                  return (
+                    <button
+                      key={`${r}-${c}`}
+                      type="button"
+                      onClick={() => handleSquareClick(r, c)}
+                      aria-label={`Demoler muro ${formatCustomSquare(config.rows, r, c)}`}
+                      className="relative aspect-square bg-[#4A2E2B] border-2 border-[#E5A93B] shadow-[inset_2px_2px_0_0_#6B423D,inset_-2px_-2px_0_0_#291817] flex items-center justify-center p-1.5 cursor-pointer hover:brightness-115 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A93B]"
+                    >
+                      <div className="w-full h-full border border-[#E5A93B]/60 bg-[#3B2321] grid grid-cols-2 gap-0.5 p-0.5 opacity-85">
+                        <span className="bg-[#5A3632]" />
+                        <span className="bg-[#452825]" />
+                        <span className="bg-[#452825]" />
+                        <span className="bg-[#5A3632]" />
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="absolute w-2.5 h-2.5 sm:w-3 sm:h-3 bg-[#E5A93B]/90 border border-[#14131A] pointer-events-none z-10"
+                      />
+                    </button>
+                  );
+                }
                 return (
                   <div
                     key={`${r}-${c}`}
@@ -138,7 +162,6 @@ export const CustomChessBoard: React.FC<CustomChessBoardProps> = ({
               const isLast =
                 (lastMove?.from.r === r && lastMove?.from.c === c) ||
                 (lastMove?.to.r === r && lastMove?.to.c === c);
-              const targetMeta = targetsForSelected.get(`${r}-${c}`);
               const isCheckedKing =
                 inCheck && piece?.type === 'k' && piece?.color === turn;
 
@@ -151,6 +174,12 @@ export const CustomChessBoard: React.FC<CustomChessBoardProps> = ({
                 squareBg = isLight ? 'bg-[#4D9C76]' : 'bg-[#2C684E]';
               } else if (tile === 'goal') {
                 squareBg = 'bg-[#75531B]';
+              } else if (tile === 'ice') {
+                squareBg = isLight ? 'bg-[#8FD4EA]' : 'bg-[#4D92B0]';
+              } else if (tile === 'trap') {
+                squareBg = 'bg-[#4B232B]';
+              } else if (tile === 'upgrade') {
+                squareBg = 'bg-[#5B3B1E]';
               }
 
               if (isLast) {
@@ -197,6 +226,48 @@ export const CustomChessBoard: React.FC<CustomChessBoardProps> = ({
                       aria-hidden="true"
                       className="absolute inset-1 border-2 border-[#E5A93B] pointer-events-none"
                     />
+                  )}
+                  {tile === 'ice' && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-1 border-t-2 border-l-2 border-[#E5FAFF]/75 pointer-events-none"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0.5 right-1 font-pixel text-[8px] text-[#DFF9FF]/90 leading-none pointer-events-none"
+                      >
+                        *
+                      </span>
+                    </>
+                  )}
+                  {tile === 'trap' && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-1 border-2 border-dashed border-[#D94854]/80 pointer-events-none"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="font-pixel text-[11px] text-[#FF8791]/75 leading-none pointer-events-none"
+                      >
+                        ×
+                      </span>
+                    </>
+                  )}
+                  {tile === 'upgrade' && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-1 border-2 border-[#FFAE42]/90 pointer-events-none"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0.5 right-1 font-pixel text-[8px] text-[#FFD48A]/90 leading-none pointer-events-none"
+                      >
+                        ▲
+                      </span>
+                    </>
                   )}
                   {isSelected && (
                     <span

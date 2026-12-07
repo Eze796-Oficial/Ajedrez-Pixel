@@ -6,7 +6,9 @@ import {
   Copy,
   Flag,
   Globe,
+  GraduationCap,
   Handshake,
+  Lightbulb,
   Link2,
   Lock,
   LogOut,
@@ -14,13 +16,16 @@ import {
   RotateCcw,
   ScrollText,
   Trophy,
+  Undo2,
   Volume2,
   VolumeX,
+  Wand2,
 } from 'lucide-react';
 import type { CustomCoord, CustomPieceType } from '../shared/customChess';
 import type {
   AiDifficulty,
   GameResultReason,
+  MoveQuality,
   PieceColor,
   PlayerSlotInfo,
   RoomStatePayload,
@@ -28,7 +33,7 @@ import type {
 import { ChatPanel } from './ChatPanel';
 import { ChessBoard } from './ChessBoard';
 import { CustomChessBoard } from './CustomChessBoard';
-import { PixelPiece, type PieceType } from './PixelPieces';
+import { PixelMittensAvatar, PixelPiece, type PieceType } from './PixelPieces';
 
 interface GameArenaProps {
   room: RoomStatePayload;
@@ -49,6 +54,9 @@ interface GameArenaProps {
   onRespondDraw: (accept: boolean) => void;
   onRequestRematch: () => void;
   onTogglePublic?: (isPublic: boolean) => void;
+  onTrainingUndo?: () => void;
+  onTrainingRetryMistake?: () => void;
+  onTrainingHint?: () => void;
   onLeaveRoom: () => void;
   onOpenAchievements?: () => void;
 }
@@ -73,7 +81,48 @@ const STARTING_COUNTS: Record<Exclude<PieceType, 'k'>, number> = {
 function getDifficultyLabel(diff: AiDifficulty): string {
   if (diff === 'easy') return 'Fácil';
   if (diff === 'hard') return 'Difícil';
+  if (diff === 'extreme') return 'Extremo';
   return 'Medio';
+}
+
+function getTrainingQualityStyle(quality: MoveQuality): {
+  label: string;
+  badgeClass: string;
+  cardClass: string;
+} {
+  if (quality === 'brilliant') {
+    return {
+      label: 'BRILLANTE !!',
+      badgeClass: 'bg-[#173A42] border-[#54F0FF] text-[#8CF7FF]',
+      cardClass: 'bg-[#132329] border-[#54F0FF]',
+    };
+  }
+  if (quality === 'good') {
+    return {
+      label: 'BUENA JUGADA',
+      badgeClass: 'bg-[#183324] border-[#3FA86B] text-[#7BE2A3]',
+      cardClass: 'bg-[#15221C] border-[#3FA86B]',
+    };
+  }
+  if (quality === 'inaccuracy') {
+    return {
+      label: 'IMPRECISIÓN ?!',
+      badgeClass: 'bg-[#362C14] border-[#E5A93B] text-[#FFE08A]',
+      cardClass: 'bg-[#231D13] border-[#E5A93B]',
+    };
+  }
+  if (quality === 'mistake') {
+    return {
+      label: 'ERROR ?',
+      badgeClass: 'bg-[#3D2216] border-[#F08A4B] text-[#FFD0B0]',
+      cardClass: 'bg-[#281813] border-[#F08A4B]',
+    };
+  }
+  return {
+    label: 'ERROR GRAVE ??',
+    badgeClass: 'bg-[#3F161D] border-[#D94854] text-[#FFB8BE]',
+    cardClass: 'bg-[#2B1418] border-[#D94854]',
+  };
 }
 
 function computeCapturedAndAdvantage(fen: string) {
@@ -152,42 +201,72 @@ function getResultCopy(
     return { title: 'Tablas', subtitle: reasonText };
   }
 
-  if (room.mode === 'coop' || room.mode === 'solo') {
+  if (room.mode === 'editor' && room.customState?.resultReason) {
+    const iWon = room.isSoloCustom ? winner === room.teamColor : winner === myColor;
+    return {
+      title: iWon ? '¡Victoria!' : 'Derrota',
+      subtitle: room.customState.resultReason,
+    };
+  }
+
+  if (room.mode === 'coop' || room.mode === 'solo' || room.mode === 'training' || room.isSoloCustom) {
     const teamWon = winner === room.teamColor;
+    const isMittens = room.aiOpponent === 'mittens';
+    const isTraining = room.mode === 'training';
     if (reason === 'checkmate') {
       return {
         title: teamWon
-          ? room.mode === 'solo'
-            ? '¡Victoria contra la IA!'
-            : '¡Victoria del Equipo!'
-          : 'La IA Pixel Gana',
+          ? isMittens
+            ? '¡Derrotaste a Mittens!'
+            : isTraining
+              ? '¡Entrenamiento Superado!'
+              : room.mode === 'solo' || room.isSoloCustom
+                ? '¡Victoria contra la IA!'
+                : '¡Victoria del Equipo!'
+          : isMittens
+            ? 'Mittens Gana'
+            : isTraining
+              ? 'Jaque Mate de Coach Pixel'
+              : 'La IA Pixel Gana',
         subtitle: teamWon
-          ? room.mode === 'solo'
-            ? 'Derrotaste a la IA por jaque mate.'
-            : 'Derrotaron a la IA por jaque mate.'
-          : 'La IA dio jaque mate.',
+          ? isMittens
+            ? 'Lograste la hazaña imposible en Modo Extremo.'
+            : isTraining
+              ? '¡Excelente progreso! Superaste a Coach Pixel por jaque mate.'
+              : room.mode === 'solo' || room.isSoloCustom
+                ? 'Derrotaste a la IA por jaque mate.'
+                : 'Derrotaron a la IA por jaque mate.'
+          : isMittens
+            ? '«Miau. Otro rey más para mi colección.»'
+            : isTraining
+              ? 'Usa «Retroceder última jugada» para volver y evitar el mate.'
+              : 'La IA dio jaque mate.',
       };
     }
     if (reason === 'timeout') {
       return {
         title: 'Tiempo Agotado',
         subtitle:
-          room.mode === 'solo'
+          room.mode === 'solo' || isTraining || room.isSoloCustom
             ? 'Tu reloj llegó a cero.'
             : 'El reloj del equipo llegó a cero.',
       };
     }
     if (reason === 'resign') {
       return {
-        title: 'Partida Abandonada',
+        title: isTraining ? 'Entrenamiento Pausado' : 'Partida Abandonada',
         subtitle:
-          room.mode === 'solo'
-            ? 'Te rendiste ante la IA.'
+          room.mode === 'solo' || isTraining || room.isSoloCustom
+            ? isMittens
+              ? 'Te rendiste ante las garras de Mittens.'
+              : isTraining
+                ? 'Finalizaste la sesión de entrenamiento.'
+                : 'Te rendiste ante la IA.'
             : 'El equipo se rindió ante la IA.',
       };
     }
     return {
-      title: teamWon ? '¡Victoria!' : 'Derrota ante la IA',
+      title: teamWon ? '¡Victoria!' : isMittens ? 'Mittens Gana' : isTraining ? 'Fin del Entrenamiento' : 'Derrota ante la IA',
       subtitle: 'La partida ha finalizado.',
     };
   }
@@ -196,13 +275,6 @@ function getResultCopy(
   const winnerName =
     winnerSlot?.name || (winner === 'w' ? 'Blancas' : 'Negras');
   const iWon = winner === myColor;
-
-  if (room.mode === 'editor' && room.customState?.resultReason) {
-    return {
-      title: iWon ? '¡Victoria!' : 'Derrota',
-      subtitle: room.customState.resultReason,
-    };
-  }
 
   if (reason === 'checkmate') {
     return {
@@ -245,6 +317,9 @@ export const GameArena: React.FC<GameArenaProps> = ({
   onRespondDraw,
   onRequestRematch,
   onTogglePublic,
+  onTrainingUndo,
+  onTrainingRetryMistake,
+  onTrainingHint,
   onLeaveRoom,
   onOpenAchievements,
 }) => {
@@ -254,12 +329,24 @@ export const GameArena: React.FC<GameArenaProps> = ({
   const [tickOffsetMs, setTickOffsetMs] = useState(0);
 
   const isCoop = room.mode === 'coop';
-  const isSolo = room.mode === 'solo';
+  const isTraining = room.mode === 'training';
+  const isSolo = room.mode === 'solo' || isTraining || Boolean(room.isSoloCustom);
+  const isMittens = room.aiOpponent === 'mittens';
+  const showAiChat = isMittens || isTraining;
   const isAiMode = isCoop || isSolo;
   const oppSeatIndex: 0 | 1 = mySeatIndex === 0 ? 1 : 0;
   const mySlot = room.seats[mySeatIndex] ?? null;
   const otherSlot = room.seats[oppSeatIndex] ?? null;
   const oppColor: PieceColor = myColor === 'w' ? 'b' : 'w';
+
+  const trainingFb = room.lastTrainingFeedback ?? null;
+  const hasCorrectableError = Boolean(
+    isTraining &&
+      trainingFb &&
+      (trainingFb.quality === 'inaccuracy' ||
+        trainingFb.quality === 'mistake' ||
+        trainingFb.quality === 'blunder'),
+  );
 
   const canMoveNow = isCoop
     ? room.status === 'playing' &&
@@ -477,53 +564,142 @@ export const GameArena: React.FC<GameArenaProps> = ({
     const capturedList = aiColor === 'w' ? capturedByWhite : capturedByBlack;
     const capturedColor: PieceColor = aiColor === 'w' ? 'b' : 'w';
     const adv = aiColor === 'w' ? whiteAdvantage : -whiteAdvantage;
+    const lastMittensMsg = isMittens
+      ? [...room.chat].reverse().find((m) => m.senderName === 'Mittens')
+      : undefined;
+    const lastCoachMsg = isTraining
+      ? [...room.chat].reverse().find((m) => m.senderName === 'Coach Pixel')
+      : undefined;
 
     return (
-      <div
-        className={`flex items-center justify-between gap-3 px-3 py-2 border-2 transition-colors ${
-          isAiTurn
-            ? 'bg-[#252233] border-[#E5A93B]'
-            : 'bg-[#191722] border-[#2E2A3E]'
-        }`}
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 bg-[#121118] border border-[#353147] p-1 shrink-0">
-            <PixelPiece type="k" color={aiColor} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-sm text-[#F2ECE1] flex items-center gap-1.5">
-                <Bot className="w-3.5 h-3.5 text-[#E5A93B] shrink-0" />
-                <span>IA Pixel</span>
-              </span>
-              <span className="text-[11px] text-[#9C95AD]">
-                · {getDifficultyLabel(room.aiDifficulty)}
-              </span>
-              {isAiTurn && (
-                <span className="font-pixel text-[10px] text-[#E5A93B] whitespace-nowrap">
-                  PENSANDO...
-                </span>
+      <div className="space-y-1.5">
+        <div
+          className={`flex items-center justify-between gap-3 px-3 py-2 border-2 transition-colors ${
+            isMittens
+              ? isAiTurn
+                ? 'bg-[#2B151D] border-[#D94854]'
+                : 'bg-[#1D1319] border-[#592630]'
+              : isTraining
+                ? isAiTurn
+                  ? 'bg-[#182931] border-[#54F0FF]'
+                  : 'bg-[#142026] border-[#2E5461]'
+                : isAiTurn
+                  ? 'bg-[#252233] border-[#E5A93B]'
+                  : 'bg-[#191722] border-[#2E2A3E]'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={`w-8 h-8 border p-1 shrink-0 flex items-center justify-center ${
+                isMittens
+                  ? 'bg-[#160C11] border-[#D94854]'
+                  : isTraining
+                    ? 'bg-[#0F1B20] border-[#54F0FF]'
+                    : 'bg-[#121118] border-[#353147]'
+              }`}
+            >
+              {isMittens ? (
+                <PixelMittensAvatar intense className="w-full h-full" />
+              ) : (
+                <PixelPiece type="k" color={aiColor} />
               )}
             </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-sm text-[#F2ECE1] flex items-center gap-1.5">
+                  {isTraining ? (
+                    <GraduationCap className="w-3.5 h-3.5 text-[#54F0FF] shrink-0" />
+                  ) : !isMittens ? (
+                    <Bot className="w-3.5 h-3.5 text-[#E5A93B] shrink-0" />
+                  ) : null}
+                  <span
+                    className={
+                      isMittens
+                        ? 'text-[#FFE0E3]'
+                        : isTraining
+                          ? 'text-[#DDFCFF]'
+                          : ''
+                    }
+                  >
+                    {isMittens ? 'Mittens' : isTraining ? 'Coach Pixel' : 'IA Pixel'}
+                  </span>
+                </span>
+                <span
+                  className={`text-[11px] ${
+                    isMittens
+                      ? 'text-[#FF8590] font-semibold'
+                      : isTraining
+                        ? 'text-[#7CE8F5] font-semibold'
+                        : 'text-[#9C95AD]'
+                  }`}
+                >
+                  · {getDifficultyLabel(room.aiDifficulty)}
+                </span>
+                {isAiTurn && (
+                  <span
+                    className={`font-pixel text-[10px] whitespace-nowrap ${
+                      isMittens
+                        ? 'text-[#FF6B78]'
+                        : isTraining
+                          ? 'text-[#54F0FF]'
+                          : 'text-[#E5A93B]'
+                    }`}
+                  >
+                    {isMittens
+                      ? 'RONRONEANDO...'
+                      : isTraining
+                        ? 'ANALIZANDO...'
+                        : 'PENSANDO...'}
+                  </span>
+                )}
+              </div>
 
-            <div className="flex items-center gap-1 min-h-[16px] mt-0.5">
-              {capturedList.slice(0, 12).map((p, idx) => (
-                <span key={`${p}-${idx}`} className="w-3.5 h-3.5 inline-block">
-                  <PixelPiece type={p} color={capturedColor} />
-                </span>
-              ))}
-              {adv > 0 && (
-                <span className="font-mono-tabular text-[11px] font-bold text-[#E5A93B] ml-1">
-                  +{adv}
-                </span>
+              {room.mode !== 'editor' && (
+                <div className="flex items-center gap-1 min-h-[16px] mt-0.5">
+                  {capturedList.slice(0, 12).map((p, idx) => (
+                    <span key={`${p}-${idx}`} className="w-3.5 h-3.5 inline-block">
+                      <PixelPiece type={p} color={capturedColor} />
+                    </span>
+                  ))}
+                  {adv > 0 && (
+                    <span className="font-mono-tabular text-[11px] font-bold text-[#E5A93B] ml-1">
+                      +{adv}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           </div>
+
+          <span
+            className={`text-[11px] whitespace-nowrap shrink-0 ${
+              isMittens
+                ? 'text-[#E69AA3]'
+                : isTraining
+                  ? 'text-[#7CE8F5]'
+                  : 'text-[#9C95AD]'
+            }`}
+          >
+            {isMittens
+              ? 'Jefe Secreto'
+              : isTraining
+                ? 'Entrenador IA'
+                : 'Bando IA'}
+          </span>
         </div>
 
-        <span className="text-[11px] text-[#9C95AD] whitespace-nowrap shrink-0">
-          Bando IA
-        </span>
+        {lastMittensMsg && (
+          <div className="px-3 py-1.5 bg-[#1C1217] border border-[#4E232C] text-[11px] text-[#F2C9CE] italic truncate">
+            Mittens: &ldquo;{lastMittensMsg.text}&rdquo;
+          </div>
+        )}
+
+        {isTraining && lastCoachMsg && (
+          <div className="px-3 py-1.5 bg-[#121E24] border border-[#2C5361] text-[11px] text-[#D7F7FC] leading-snug">
+            <span className="font-semibold text-[#54F0FF]">Coach Pixel:</span>{' '}
+            {lastCoachMsg.text}
+          </div>
+        )}
       </div>
     );
   };
@@ -651,7 +827,7 @@ export const GameArena: React.FC<GameArenaProps> = ({
       {/* Mobile Segmented Switcher (< lg) */}
       <div
         className={`lg:hidden grid border-b-2 border-[#2C283C] bg-[#191722] shrink-0 ${
-          isSolo ? 'grid-cols-2' : 'grid-cols-3'
+          isSolo && !showAiChat ? 'grid-cols-2' : 'grid-cols-3'
         }`}
       >
         <button
@@ -665,7 +841,7 @@ export const GameArena: React.FC<GameArenaProps> = ({
         >
           Tablero
         </button>
-        {!isSolo && (
+        {(!isSolo || showAiChat) && (
           <button
             type="button"
             onClick={() => handleSelectMobileTab('chat')}
@@ -676,7 +852,7 @@ export const GameArena: React.FC<GameArenaProps> = ({
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>Chat</span>
+            <span>{isTraining ? 'Coach' : 'Chat'}</span>
             {unreadChatCount > 0 && (
               <span className="font-mono-tabular text-[10px] bg-[#E5A93B] text-[#14131A] px-1.5 py-0.5 font-bold">
                 {unreadChatCount}
@@ -838,6 +1014,7 @@ export const GameArena: React.FC<GameArenaProps> = ({
                   canMove={canMoveNow}
                   inCheck={room.inCheck}
                   lastMove={room.lastMove}
+                  suggestedMove={isTraining ? room.trainingSuggestedMove ?? null : null}
                   onMove={onMove}
                 />
               )}
@@ -852,10 +1029,14 @@ export const GameArena: React.FC<GameArenaProps> = ({
                 >
                   <div className="pixel-panel p-5 max-w-xs w-full text-center animate-pixel-pop">
                     <div className="w-12 h-12 mx-auto mb-3 bg-[#14131B] border-2 border-[#E5A93B] p-1.5">
-                      <PixelPiece
-                        type="k"
-                        color={room.winner === 'b' ? 'b' : 'w'}
-                      />
+                      {isMittens && room.winner !== room.teamColor && room.winner !== 'draw' ? (
+                        <PixelMittensAvatar intense className="w-full h-full" />
+                      ) : (
+                        <PixelPiece
+                          type="k"
+                          color={room.winner === 'b' ? 'b' : 'w'}
+                        />
+                      )}
                     </div>
                     <h2 className="font-pixel text-base text-[#FFF3D1] leading-snug">
                       {resultCopy.title}
@@ -868,6 +1049,16 @@ export const GameArena: React.FC<GameArenaProps> = ({
                     </p>
 
                     <div className="mt-4 space-y-2">
+                      {isTraining && room.moves.length > 0 && onTrainingUndo && (
+                        <button
+                          type="button"
+                          onClick={onTrainingUndo}
+                          className="pixel-btn w-full bg-[#244E5A] border-[#54F0FF] text-[#E6FCFF] py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5"
+                        >
+                          <Undo2 className="w-3.5 h-3.5 text-[#54F0FF]" />
+                          <span>Retroceder última jugada</span>
+                        </button>
+                      )}
                       {(isSolo || otherSlot) && (
                         <button
                           type="button"
@@ -902,6 +1093,42 @@ export const GameArena: React.FC<GameArenaProps> = ({
               )}
             </div>
 
+            {/* Quick Training Controls Strip directly under board for instant reach */}
+            {isTraining && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onTrainingUndo?.()}
+                  disabled={room.moves.length === 0}
+                  className="flex-1 min-w-[110px] py-1.5 px-2.5 bg-[#19242B] hover:bg-[#22323B] disabled:opacity-45 border border-[#345663] text-xs font-semibold text-[#DCF9FD] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Undo2 className="w-3.5 h-3.5 text-[#54F0FF]" />
+                  <span>Retroceder</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTrainingHint?.()}
+                  disabled={!canMoveNow || room.status !== 'playing'}
+                  className="flex-1 min-w-[110px] py-1.5 px-2.5 bg-[#19242B] hover:bg-[#22323B] disabled:opacity-45 border border-[#345663] text-xs font-semibold text-[#FFF3D1] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Lightbulb className="w-3.5 h-3.5 text-[#E5A93B]" />
+                  <span>Pedir Pista</span>
+                </button>
+                {hasCorrectableError && trainingFb && (
+                  <button
+                    type="button"
+                    onClick={() => onTrainingRetryMistake?.()}
+                    className="flex-1 min-w-[150px] py-1.5 px-2.5 bg-[#2A1D1A] hover:bg-[#3A2722] border border-[#F08A4B] text-xs font-bold text-[#FFE3D1] flex items-center justify-center gap-1.5 transition-colors cursor-pointer animate-pixel-pop"
+                  >
+                    <Wand2 className="w-3.5 h-3.5 text-[#F08A4B]" />
+                    <span>
+                      Corregir ({trainingFb.bestMove?.san || trainingFb.san})
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Bottom Player / Coop Team Bar */}
             {isCoop ? renderCoopTeamBar() : renderVersusPlayerBar(mySlot, myColor)}
           </div>
@@ -917,8 +1144,20 @@ export const GameArena: React.FC<GameArenaProps> = ({
           <div className="px-3.5 py-2.5 border-b-2 border-[#2D293D] bg-[#171520] flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               {isSolo ? (
-                <span className="text-xs font-semibold text-[#E5A93B]">
-                  1 Jugador · IA {getDifficultyLabel(room.aiDifficulty)}
+                <span
+                  className={`text-xs font-semibold ${
+                    isMittens
+                      ? 'text-[#FF8590]'
+                      : isTraining
+                        ? 'text-[#54F0FF]'
+                        : 'text-[#E5A93B]'
+                  }`}
+                >
+                  {isMittens
+                    ? 'Mittens · Modo Extremo'
+                    : isTraining
+                      ? `Entrenamiento · IA ${getDifficultyLabel(room.aiDifficulty)}`
+                      : `${room.isChaosMode ? 'Caos Pixel' : '1 Jugador'} · IA ${getDifficultyLabel(room.aiDifficulty)}`}
                 </span>
               ) : (
                 <>
@@ -939,7 +1178,9 @@ export const GameArena: React.FC<GameArenaProps> = ({
                   <span className="text-[11px] text-[#9C95AD] whitespace-nowrap">
                     ·{' '}
                     {room.mode === 'editor'
-                      ? 'Personalizado'
+                      ? room.isChaosMode
+                        ? 'Caos Pixel'
+                        : 'Personalizado'
                       : isCoop
                         ? 'Coop vs IA'
                         : '1 vs 1'}
@@ -1051,9 +1292,50 @@ export const GameArena: React.FC<GameArenaProps> = ({
                     className="flex-1 py-1.5 px-2.5 bg-[#242131] hover:bg-[#382127] border border-[#36324A] text-xs font-medium text-[#E2DBD0] flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
                     <Flag className="w-3.5 h-3.5 text-[#D94854]" />
-                    <span>{isCoop ? 'Rendirse (Equipo)' : 'Rendirse'}</span>
+                    <span>
+                      {isCoop
+                        ? 'Rendirse (Equipo)'
+                        : isTraining
+                          ? 'Finalizar sesión'
+                          : 'Rendirse'}
+                    </span>
                   </button>
                 </>
+              )}
+            </div>
+          )}
+
+          {/* Live Training Evaluation Card */}
+          {isTraining && trainingFb && (
+            <div
+              className={`px-3 py-2.5 border-b-2 shrink-0 ${
+                getTrainingQualityStyle(trainingFb.quality).cardClass
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span
+                  className={`px-1.5 py-0.5 border text-[10px] font-bold font-mono-tabular ${
+                    getTrainingQualityStyle(trainingFb.quality).badgeClass
+                  }`}
+                >
+                  {getTrainingQualityStyle(trainingFb.quality).label}
+                </span>
+                <span className="text-[11px] font-mono-tabular text-[#BFB8CE]">
+                  Jugada: <strong className="text-[#FFF3D1]">{trainingFb.san}</strong>
+                </span>
+              </div>
+              <p className="text-xs text-[#E6DFD3] leading-snug">
+                {trainingFb.explanation}
+              </p>
+              {hasCorrectableError && trainingFb.bestMove && (
+                <button
+                  type="button"
+                  onClick={() => onTrainingRetryMistake?.()}
+                  className="mt-2 w-full py-1.5 px-2.5 bg-[#1B3A44] hover:bg-[#234C59] border border-[#54F0FF] text-[11px] font-bold text-[#E6FCFF] flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Wand2 className="w-3.5 h-3.5 text-[#54F0FF]" />
+                  <span>Corregir con {trainingFb.bestMove.san}</span>
+                </button>
               )}
             </div>
           )}
@@ -1061,12 +1343,12 @@ export const GameArena: React.FC<GameArenaProps> = ({
           {/* Move History */}
           <div
             className={`${
-              isSolo || mobileTab === 'moves'
+              (isSolo && !showAiChat) || mobileTab === 'moves'
                 ? 'flex-1 min-h-0 flex flex-col'
                 : mobileTab === 'chat'
                   ? 'hidden lg:flex lg:flex-col lg:max-h-[168px]'
                   : 'flex flex-col max-h-[168px]'
-            } ${isSolo ? '' : 'border-b-2 border-[#2D293D]'} bg-[#16141D] shrink-0`}
+            } ${isSolo && !showAiChat ? '' : 'border-b-2 border-[#2D293D]'} bg-[#16141D] shrink-0`}
           >
             <div className="px-3 py-1.5 border-b border-[#242131] flex items-center justify-between text-[11px] font-semibold text-[#9C95AD]">
               <span>Historial de jugadas</span>
@@ -1104,16 +1386,38 @@ export const GameArena: React.FC<GameArenaProps> = ({
             </div>
           </div>
 
-          {/* Integrated Real-Time Chat (Versus & Coop modes) */}
-          {!isSolo && (
+          {/* Integrated Real-Time Chat (Versus, Coop, Mittens & Coach Pixel Training modes) */}
+          {(!isSolo || showAiChat) && (
             <div
               className={`flex-1 min-h-0 flex-col ${
                 mobileTab === 'moves' ? 'hidden lg:flex' : 'flex'
               }`}
             >
               <div className="px-3 py-1.5 border-b border-[#242131] bg-[#171520] flex items-center justify-between text-[11px] font-semibold text-[#9C95AD] shrink-0">
-                <span>{isCoop ? 'Chat del equipo' : 'Chat en tiempo real'}</span>
-                <span className="text-[#3FA86B] font-medium">En vivo</span>
+                <span>
+                  {isMittens
+                    ? 'Chat con Mittens'
+                    : isTraining
+                      ? 'Chat con Coach Pixel'
+                      : isCoop
+                        ? 'Chat del equipo'
+                        : 'Chat en tiempo real'}
+                </span>
+                <span
+                  className={
+                    isMittens
+                      ? 'text-[#FF8590] font-medium'
+                      : isTraining
+                        ? 'text-[#54F0FF] font-medium'
+                        : 'text-[#3FA86B] font-medium'
+                  }
+                >
+                  {isMittens
+                    ? 'Extremo'
+                    : isTraining
+                      ? 'Entrenador'
+                      : 'En vivo'}
+                </span>
               </div>
               <div className="flex-1 min-h-0">
                 <ChatPanel

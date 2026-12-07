@@ -221,3 +221,85 @@ export const PixelCrownEmblem: React.FC<{ className?: string }> = ({ className =
     </svg>
   );
 };
+
+export const PixelMittensAvatar: React.FC<{
+  className?: string;
+  intense?: boolean;
+}> = ({ className = 'w-10 h-10', intense = false }) => {
+  const cat = [
+    '..OO........OO..',
+    '.OPPO......OPPO.',
+    '.OPPMOOOOOOMPPO.',
+    '.OMMMMMMMMMMMMO.',
+    '.OMMMMSMMMMSMMO.',
+    '.OMMMOOOOOOMMMO.',
+    '.OMMOEEMMOEEMMO.',
+    '.OMMOEKMMOEKMMO.',
+    '.OMMMOOOOOOMMMO.',
+    '.OWWMNNRRNNMWWO.',
+    '..OWMMMMMMMMWO..',
+    '...OOMMMMMMOO...',
+    '....OOORROOO....',
+    '...ORRRRRRRRO...',
+    '...OOOOOOOOOO...',
+    '................',
+  ];
+  const palette: Record<string, string> = {
+    O: '#0B0910',
+    M: '#D8CFC2',
+    S: '#9A8E83',
+    W: '#F7F1E8',
+    P: '#E58A99',
+    N: '#E97C8E',
+    R: intense ? '#D94854' : '#B83645',
+    E: intense ? '#FF4D5A' : '#4CE08A',
+    K: '#121018',
+  };
+  return (
+    <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden="true">
+      {cat.map((row, y) =>
+        row.split('').map((ch, x) =>
+          ch === '.' ? null : (
+            <rect key={`${y}-${x}`} x={x} y={y} width={1} height={1} fill={palette[ch]} />
+          ),
+        ),
+      )}
+    </svg>
+  );
+};
+
+export const PixelMittensPeek: React.FC<{
+  className?: string;
+  awakened?: boolean;
+}> = ({ className = 'w-7 h-5', awakened = false }) => {
+  const peek = [
+    '..OO......OO..',
+    '.OPPO....OPPO.',
+    '.OMMOOOOOOMMO.',
+    '.OMMMMMMMMMMO.',
+    '.OMEEOMMOEEOM.',
+    '.OMEKOMMOEKOM.',
+    '.OMMMMMMMMMMO.',
+    '..OMMMNNMMMO..',
+  ];
+  const palette: Record<string, string> = {
+    O: '#09080E',
+    M: awakened ? '#4A4358' : '#262234',
+    P: awakened ? '#D96B7C' : '#3C2D42',
+    E: awakened ? '#FF4D5A' : '#5FD38D',
+    K: '#0B0910',
+    N: awakened ? '#E97C8E' : '#3E3349',
+  };
+  return (
+    <svg viewBox="0 0 14 8" shapeRendering="crispEdges" className={className} aria-hidden="true">
+      {peek.map((row, y) =>
+        row.split('').map((ch, x) =>
+          ch === '.' ? null : (
+            <rect key={`${y}-${x}`} x={x} y={y} width={1} height={1} fill={palette[ch]} />
+          ),
+        ),
+      )}
+    </svg>
+  );
+};
+

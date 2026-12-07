@@ -1,11 +1,33 @@
-import type { CustomBoardConfig, CustomGameState } from './customChess.ts';
+import type {
+  ChaosVariant,
+  CustomBoardConfig,
+  CustomGameState,
+} from './customChess.ts';
 
 export type PieceColor = 'w' | 'b';
 export type ColorPreference = PieceColor | 'random';
 export type TimeControlMinutes = 0 | 3 | 5 | 10 | 15;
-export type GameMode = 'versus' | 'coop' | 'solo' | 'editor';
-export type AiDifficulty = 'easy' | 'medium' | 'hard';
+export type GameMode = 'versus' | 'coop' | 'solo' | 'editor' | 'training';
+export type AiDifficulty = 'easy' | 'medium' | 'hard' | 'extreme';
+export type AiOpponent = 'pixel' | 'mittens';
 export type GameStatus = 'waiting' | 'playing' | 'finished';
+export type MoveQuality = 'brilliant' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
+
+export interface TrainingSuggestedMove {
+  from: string;
+  to: string;
+  san: string;
+  promotion?: 'q' | 'r' | 'b' | 'n';
+}
+
+export interface TrainingFeedback {
+  moveIndex: number;
+  san: string;
+  quality: MoveQuality;
+  cpLoss: number;
+  bestMove?: TrainingSuggestedMove;
+  explanation: string;
+}
 
 export type GameResultReason =
   | 'checkmate'
@@ -58,13 +80,17 @@ export interface PublicRoomSummary {
   timeControlMinutes: TimeControlMinutes;
   createdAt: number;
   customSizeLabel?: string;
+  isChaosMode?: boolean;
 }
 
 export interface RoomStatePayload {
   code: string;
   mode: GameMode;
   isPublic: boolean;
+  isSoloCustom?: boolean;
+  isChaosMode?: boolean;
   aiDifficulty: AiDifficulty;
+  aiOpponent?: AiOpponent;
   teamColor: PieceColor;
   activeCoopSeat: 0 | 1;
   isAiThinking: boolean;
@@ -88,6 +114,8 @@ export interface RoomStatePayload {
   rematchVotes: (0 | 1)[];
   chat: ChatMessage[];
   customState?: CustomGameState | null;
+  lastTrainingFeedback?: TrainingFeedback | null;
+  trainingSuggestedMove?: TrainingSuggestedMove | null;
 }
 
 export type QuickMatchMode = 'versus' | 'coop' | 'any';
@@ -98,6 +126,7 @@ export type ClientWsMessage =
       playerName: string;
       mode: GameMode;
       aiDifficulty?: AiDifficulty;
+      aiOpponent?: AiOpponent;
       preferredColor: ColorPreference;
       timeControlMinutes: TimeControlMinutes;
       isPublic?: boolean;
@@ -110,6 +139,10 @@ export type ClientWsMessage =
       preferredColor: ColorPreference;
       timeControlMinutes: TimeControlMinutes;
       isPublic?: boolean;
+      solo?: boolean;
+      aiDifficulty?: AiDifficulty;
+      isChaosMode?: boolean;
+      chaosVariant?: ChaosVariant;
       sessionId: string;
     }
   | {
@@ -170,6 +203,15 @@ export type ClientWsMessage =
     }
   | {
       type: 'room:leave';
+    }
+  | {
+      type: 'training:undo';
+    }
+  | {
+      type: 'training:retry_mistake';
+    }
+  | {
+      type: 'training:hint';
     }
   | {
       type: 'ping';

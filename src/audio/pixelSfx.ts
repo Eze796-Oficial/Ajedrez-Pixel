@@ -118,6 +118,11 @@ class PixelSoundEngine {
     this.tone(783.99, 0.07, 'square', 0.07, 0.14);
     this.tone(1046.5, 0.18, 'square', 0.08, 0.21);
   }
+
+  public playMeow(): void {
+    this.tone(560, 0.11, 'triangle', 0.1, 0, 820);
+    this.tone(820, 0.22, 'triangle', 0.09, 0.1, 410);
+  }
 }
 
 export const pixelSfx = new PixelSoundEngine();

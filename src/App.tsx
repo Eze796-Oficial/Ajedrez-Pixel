@@ -16,7 +16,9 @@ import { BoardEditor } from './components/BoardEditor';
 import { GameArena } from './components/GameArena';
 import { TitleScreen } from './components/TitleScreen';
 import {
+  createChaosPresetConfig,
   formatCustomSquare,
+  type ChaosVariant,
   type CustomBoardConfig,
   type CustomCoord,
   type CustomPieceType,
@@ -69,6 +71,23 @@ function getInviteCodeFromUrl(): string {
   }
 }
 
+const SECRET_MODE_KEY = 'ajedrez_pixel_secret_mode_v1';
+
+function getInitialSecretUnlocked(map: UnlockedAchievementsMap): boolean {
+  try {
+    if (localStorage.getItem(SECRET_MODE_KEY) === '1') return true;
+  } catch {
+    // Ignore
+  }
+  return Boolean(
+    map.crown_easter_egg ||
+      map.title_secret ||
+      map.konami_code ||
+      map.secret_mode_unlocked ||
+      map.secret_seal_master,
+  );
+}
+
 export default function App() {
   const [wsConnected, setWsConnected] = useState(false);
   const [isConnectingRoom, setIsConnectingRoom] = useState(false);
@@ -84,6 +103,9 @@ export default function App() {
   const [editorPlayerName, setEditorPlayerName] = useState(getSavedName);
   const [unlockedAchievements, setUnlockedAchievements] =
     useState<UnlockedAchievementsMap>(() => getUnlockedAchievements());
+  const [secretModeUnlocked, setSecretModeUnlocked] = useState<boolean>(() =>
+    getInitialSecretUnlocked(getUnlockedAchievements()),
+  );
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [toastQueue, setToastQueue] = useState<AchievementDef[]>([]);
 
@@ -111,7 +133,26 @@ export default function App() {
 
   const triggerUnlock = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
-    const { map, newlyUnlocked } = unlockAchievements(ids);
+    const grantsSecretMode = ids.some(
+      (id) =>
+        id === 'crown_easter_egg' ||
+        id === 'title_secret' ||
+        id === 'konami_code' ||
+        id === 'secret_mode_unlocked' ||
+        id === 'secret_seal_master',
+    );
+    const expandedIds = grantsSecretMode
+      ? Array.from(new Set([...ids, 'secret_mode_unlocked']))
+      : ids;
+    const { map, newlyUnlocked } = unlockAchievements(expandedIds);
+    if (grantsSecretMode) {
+      setSecretModeUnlocked(true);
+      try {
+        localStorage.setItem(SECRET_MODE_KEY, '1');
+      } catch {
+        // Ignore
+      }
+    }
     if (newlyUnlocked.length === 0) return;
     setUnlockedAchievements(map);
     pixelSfx.playAchievement();
@@ -424,9 +465,35 @@ export default function App() {
       playerName,
       mode,
       aiDifficulty,
+      aiOpponent: 'pixel',
       preferredColor,
       timeControlMinutes,
       isPublic,
+      sessionId: sessionIdRef.current,
+    });
+    if (!sent) {
+      setIsConnectingRoom(false);
+      setErrorMessage('Sin conexión con el servidor. Reintentando...');
+    }
+  };
+
+  const handleChallengeMittens = (
+    playerName: string,
+    preferredColor: ColorPreference,
+    timeControlMinutes: TimeControlMinutes,
+  ) => {
+    persistName(playerName);
+    setErrorMessage(null);
+    setIsConnectingRoom(true);
+    const sent = sendWs({
+      type: 'room:create',
+      playerName,
+      mode: 'solo',
+      aiDifficulty: 'extreme',
+      aiOpponent: 'mittens',
+      preferredColor,
+      timeControlMinutes,
+      isPublic: false,
       sessionId: sessionIdRef.current,
     });
     if (!sent) {
@@ -538,6 +605,37 @@ export default function App() {
     }
   };
 
+  const handleLaunchChaosMode = (
+    playerName: string,
+    variant: ChaosVariant,
+    playMode: 'solo' | 'online',
+    aiDifficulty: AiDifficulty,
+    preferredColor: ColorPreference,
+    timeControlMinutes: TimeControlMinutes,
+    isPublic: boolean,
+  ) => {
+    persistName(playerName);
+    setErrorMessage(null);
+    setIsConnectingRoom(true);
+    const sent = sendWs({
+      type: 'room:create_custom',
+      playerName,
+      config: createChaosPresetConfig(variant),
+      preferredColor,
+      timeControlMinutes,
+      isPublic: playMode === 'online' ? isPublic : false,
+      solo: playMode === 'solo',
+      aiDifficulty,
+      isChaosMode: true,
+      chaosVariant: variant,
+      sessionId: sessionIdRef.current,
+    });
+    if (!sent) {
+      setIsConnectingRoom(false);
+      setErrorMessage('Sin conexión con el servidor. Reintentando...');
+    }
+  };
+
   const handleSendMessage = (text: string) => {
     const sent = sendWs({ type: 'chat:send', text });
     if (sent && roomRef.current) {
@@ -573,6 +671,12 @@ export default function App() {
 
   const handleResetAchievements = () => {
     setUnlockedAchievements(resetAchievements());
+    setSecretModeUnlocked(false);
+    try {
+      localStorage.removeItem(SECRET_MODE_KEY);
+    } catch {
+      // Ignore
+    }
     setToastQueue([]);
   };
 
@@ -601,13 +705,19 @@ export default function App() {
         muted={muted}
         unlockedCount={unlockedCount}
         totalAchievements={ACHIEVEMENTS.length}
+        secretModeUnlocked={secretModeUnlocked}
+        mittensUnlocked={Boolean(unlockedAchievements.mittens_found)}
         publicRooms={publicRooms}
         onToggleMute={handleToggleMute}
         onOpenAchievements={() => setAchievementsOpen(true)}
         onCrownSecretClick={() => triggerUnlock(['crown_easter_egg'])}
         onTitleSecretClick={() => triggerUnlock(['title_secret'])}
+        onSealSolved={() => triggerUnlock(['secret_seal_master'])}
+        onMittensFound={() => triggerUnlock(['mittens_found'])}
+        onChallengeMittens={handleChallengeMittens}
         onCreateRoom={handleCreateRoom}
         onQuickMatch={handleQuickMatch}
+        onLaunchChaosMode={handleLaunchChaosMode}
         onRefreshPublicRooms={handleRefreshPublicRooms}
         onJoinRoom={handleJoinRoom}
         onOpenEditor={handleOpenEditor}
@@ -635,6 +745,14 @@ export default function App() {
         onRespondDraw={(accept) => sendWs({ type: 'game:draw_respond', accept })}
         onRequestRematch={() => sendWs({ type: 'game:rematch' })}
         onTogglePublic={(isPublic) => sendWs({ type: 'room:set_public', isPublic })}
+        onTrainingUndo={() => sendWs({ type: 'training:undo' })}
+        onTrainingRetryMistake={() => {
+          sendWs({ type: 'training:retry_mistake' });
+          if (roomRef.current?.mode === 'training') {
+            triggerUnlock(['training_coach_fix']);
+          }
+        }}
+        onTrainingHint={() => sendWs({ type: 'training:hint' })}
         onLeaveRoom={handleLeaveRoom}
       />
     );
@@ -646,7 +764,9 @@ export default function App() {
       <AchievementsModal
         isOpen={achievementsOpen}
         unlockedMap={unlockedAchievements}
-        isInEditorMode={editorOpen || room?.mode === 'editor'}
+        isInEditorMode={
+          editorOpen || room?.mode === 'editor' || room?.mode === 'training'
+        }
         onClose={() => setAchievementsOpen(false)}
         onReset={handleResetAchievements}
       />
